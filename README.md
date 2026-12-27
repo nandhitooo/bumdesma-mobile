@@ -105,8 +105,9 @@ untuk navigasi atau snackbar. Semua state bersifat immutable, memakai
   memastikan environment siap.
 - JDK 17 untuk build Android (dipakai `sourceCompatibility`,
   `targetCompatibility`, dan `jvmTarget` di `android/app/build.gradle.kts`).
-- Konfigurasi Android di repo: Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20,
-  `compileSdk` 37, `targetSdk` 36, `ndkVersion` 30.0.16248370.
+- Konfigurasi Android di repo: Gradle 9.5.0, AGP 9.3.1 dengan built-in Kotlin
+  (`android.builtInKotlin=true`), `compileSdk` 37, `targetSdk` 36,
+  `ndkVersion` 30.0.16248370.
 - Untuk fitur push notification: file `android/app/google-services.json` dari
   Firebase (tidak di-commit; plugin google-services hanya diterapkan bila file
   ada). Langkah lengkap ada di `docs/push_notifications.md`.

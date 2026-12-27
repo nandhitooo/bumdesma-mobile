@@ -92,12 +92,18 @@ class FcmPushService {
         showRemoteMessage(message);
       });
 
+      // Backend mendaftarkan FCM token (POST /api/push/register) dan mengirim
+      // push lewat token tersebut, bukan Firebase Installation ID (FID). API
+      // register()/onRegistered di firebase_messaging 17 memakai FID dan
+      // mensyaratkan opt-in, jadi API token lama tetap dipakai di sini.
+      // ignore: deprecated_member_use
       _tokenSub = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
         // Token FCM bisa di-rotate oleh Google kapan saja; daftarkan ulang
         // supaya push tetap nyampe ke perangkat yang benar.
         _registerToken(token);
       });
 
+      // ignore: deprecated_member_use
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
         await _registerToken(token);
@@ -120,6 +126,7 @@ class FcmPushService {
     if (nip == null || nip.isEmpty) return;
     try {
       if (Firebase.apps.isNotEmpty) {
+        // ignore: deprecated_member_use
         final token = await FirebaseMessaging.instance.getToken();
         if (token != null) {
           // Pakai ApiClient agar ikut membawa Authorization Bearer —

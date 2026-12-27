@@ -23,7 +23,6 @@ plugins {
     // Gradle >= 9.5.0; AGP 8.13.1 gagal saat apply flutter-gradle-plugin.
     // Versi di bawah = default template `flutter create` Flutter 3.50.0.
     id("com.android.application") version "9.3.1" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.20" apply false
     // Firebase Cloud Messaging (push notifikasi ke notif bar HP).
     id("com.google.gms.google-services") version "4.4.4" apply false
 }

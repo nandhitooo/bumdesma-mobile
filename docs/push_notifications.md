@@ -6,7 +6,7 @@ piket dan keputusan izin/cuti, agar notif muncul di **notif bar HP**
 
 ## Gambaran Alur
 
-1. Pegawai login di app → `AuthProvider.login` memanggil
+1. Pegawai login di app → `AuthBloc` (event `LoginRequested`) memanggil
    `FcmPushService.instance.start(nip)`.
 2. `FcmPushService` meminta izin notifikasi (Android 13+ / iOS), membuat
    channel Android `piket` & `izin_cuti`, lalu mengambil FCM token perangkat.
@@ -31,9 +31,9 @@ piket dan keputusan izin/cuti, agar notif muncul di **notif bar HP**
    `com.bumdesma.absensi_bumdesma` (harus persis sama dengan
    `applicationId`).
 3. Unduh `google-services.json` → simpan di
-   `android/app/google-services.json`. (Sudah ada; file ini di-apply
-   kondisional oleh `android/app/build.gradle.kts` sehingga build tetap
-   jalan meski file belum ada, mis. di CI.)
+   `android/app/google-services.json`. File ini tidak di-commit; plugin
+   google-services di-apply kondisional oleh `android/app/build.gradle.kts`
+   sehingga build tetap jalan meski file belum ada, mis. di CI.
 4. (Opsional, untuk iOS) tambahkan app iOS dan ikuti langkah
    APNs + `GoogleService-Info.plist`.
 5. Buat **Service Account** (Project settings → Service accounts →
@@ -50,7 +50,7 @@ piket dan keputusan izin/cuti, agar notif muncul di **notif bar HP**
   tampil notif saat foreground. Register/unregister token memakai
   `ApiClient` (otomatis `Authorization: Bearer` + retry 401 via refresh
   token) ke `/push/register` & `/push/unregister`.
-- `lib/state/auth_provider.dart`: `start()` saat login; saat logout,
+- `lib/blocs/auth/auth_bloc.dart`: `start()` saat login; saat logout,
   `stop()` dipanggil **sebelum** `AuthService.logout()` supaya sesi masih
   ada saat unregister.
 - `.env`: `PUSH_NOTIFICATIONS_ENABLED=true`. Endpoint pendaftaran token

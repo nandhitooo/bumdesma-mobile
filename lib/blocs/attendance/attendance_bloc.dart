@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
 import 'attendance_event.dart';
 import 'attendance_state.dart';
@@ -43,16 +44,28 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
       ),
     );
 
-    var reloadingToday = false;
+    final ScanResult result;
     try {
-      final result = await AttendanceService.instance.scan(
+      result = await AttendanceService.instance.scan(
         nip: event.nip,
         requestedType: event.type,
         scannedToken: event.token,
       );
-      // Muat ulang data hari ini dulu, baru hasil scan dikirim ke layar hasil.
-      reloadingToday = true;
-      emit(state.copyWith(todayStatus: AttendanceLoadStatus.loading));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          scanStatus: ScanRequestStatus.failure,
+          scanError: e,
+        ),
+      );
+      return;
+    }
+
+    // Scan sudah tercatat di server. Muat ulang data hari ini dulu, tetapi
+    // kegagalan getToday tidak boleh mengubah hasil scan menjadi gagal: data
+    // lama tetap tampil dan layar hasil scan tetap dibuka.
+    emit(state.copyWith(todayStatus: AttendanceLoadStatus.loading));
+    try {
       final today = await AttendanceService.instance.getToday(event.nip);
       emit(
         state.copyWith(
@@ -62,14 +75,12 @@ class AttendanceBloc extends Bloc<AttendanceEvent, AttendanceState> {
           scanResult: result,
         ),
       );
-    } catch (e) {
+    } catch (_) {
       emit(
         state.copyWith(
-          todayStatus: reloadingToday
-              ? AttendanceLoadStatus.failure
-              : state.todayStatus,
-          scanStatus: ScanRequestStatus.failure,
-          scanError: e,
+          todayStatus: AttendanceLoadStatus.failure,
+          scanStatus: ScanRequestStatus.success,
+          scanResult: result,
         ),
       );
     }
