@@ -35,6 +35,11 @@ class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
+  /// Dipanggil setelah sesi lokal dihapus karena server menolak refresh
+  /// token (401/403). AuthBloc mendaftarkan callback ini agar pengguna
+  /// diarahkan kembali ke LoginScreen.
+  void Function()? onSessionExpired;
+
   /// API_BASE_URL di .env boleh diisi dengan atau tanpa akhiran `/api`.
   /// Normalisasi di sini supaya tidak pernah menjadi `<host>/api/api/...`
   /// — kesalahan itu membuat SEMUA request 404, termasuk pendaftaran token
@@ -183,6 +188,15 @@ class ApiClient {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'refreshToken': refreshToken}),
       );
+      // Refresh token ditolak server -> sesi tidak bisa dipulihkan lagi.
+      // Gagal jaringan (exception di catch bawah) TIDAK menghapus sesi.
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await _expireSession();
+        return false;
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return false;
+      }
       final decoded = _decode(response);
       final newToken = decoded['data']?['accessToken'] as String?;
       if (newToken == null) return false;
@@ -190,6 +204,14 @@ class ApiClient {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<void> _expireSession() async {
+    try {
+      await SessionStore.clear();
+    } finally {
+      onSessionExpired?.call();
     }
   }
 

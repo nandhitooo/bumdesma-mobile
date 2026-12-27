@@ -19,6 +19,26 @@ class AppUser {
     this.mustAddEmail = false,
   });
 
+  Map<String, dynamic> toJson() => {
+    'nip': nip,
+    'nama': nama,
+    'jabatan': jabatan,
+    'departemen': departemen,
+    'email': email,
+    'mustChangePassword': mustChangePassword,
+    'mustAddEmail': mustAddEmail,
+  };
+
+  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
+    nip: json['nip'] as String? ?? '',
+    nama: json['nama'] as String? ?? '',
+    jabatan: json['jabatan'] as String? ?? '-',
+    departemen: json['departemen'] as String? ?? '-',
+    email: json['email'] as String?,
+    mustChangePassword: json['mustChangePassword'] as bool? ?? false,
+    mustAddEmail: json['mustAddEmail'] as bool? ?? false,
+  );
+
   AppUser copyWith({
     String? email,
     bool? mustChangePassword,

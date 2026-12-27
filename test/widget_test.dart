@@ -6,12 +6,18 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:absensi_bumdesma/main.dart';
 
 void main() {
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
   testWidgets('App loads and shows login title', (WidgetTester tester) async {
     await tester.pumpWidget(const AbsensiBumdesmaApp());
+    await tester.pumpAndSettle();
 
     expect(find.text('E-Absensi'), findsOneWidget);
     expect(find.text('Masuk Sekarang'), findsOneWidget);

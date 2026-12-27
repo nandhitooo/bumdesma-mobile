@@ -2,7 +2,15 @@ import 'package:equatable/equatable.dart';
 
 import '../../models/user.dart';
 
-enum AuthOperation { none, login, changePassword, updateEmail, logout }
+enum AuthOperation {
+  none,
+  login,
+  changePassword,
+  updateEmail,
+  logout,
+  restore,
+  sessionExpired,
+}
 
 enum AuthStatus { initial, loading, success, failure }
 

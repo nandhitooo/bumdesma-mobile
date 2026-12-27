@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../../models/user.dart';
 
 /// Persists the JWT pair issued by POST /api/auth/login so the app stays
 /// logged in across restarts and [ApiClient] can attach the access token
@@ -20,6 +24,7 @@ class SessionStore {
   static const _kAccessToken = 'auth.accessToken';
   static const _kRefreshToken = 'auth.refreshToken';
   static const _kNip = 'auth.nip';
+  static const _kUser = 'auth.user';
 
   static Future<void> save({
     required String accessToken,
@@ -33,6 +38,24 @@ class SessionStore {
 
   static Future<void> saveAccessToken(String accessToken) async {
     await _storage.write(key: _kAccessToken, value: accessToken);
+  }
+
+  /// Menyimpan profil AppUser (termasuk flag mustChangePassword dan
+  /// mustAddEmail) supaya sesi bisa dipulihkan setelah aplikasi ditutup.
+  static Future<void> saveUser(AppUser user) async {
+    await _storage.write(key: _kUser, value: jsonEncode(user.toJson()));
+  }
+
+  static Future<AppUser?> getUser() async {
+    final raw = await _storage.read(key: _kUser);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      return AppUser.fromJson(decoded);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<String?> getAccessToken() async {
@@ -51,5 +74,6 @@ class SessionStore {
     await _storage.delete(key: _kAccessToken);
     await _storage.delete(key: _kRefreshToken);
     await _storage.delete(key: _kNip);
+    await _storage.delete(key: _kUser);
   }
 }

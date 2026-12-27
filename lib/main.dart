@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'blocs/attendance/attendance_bloc.dart';
 import 'blocs/auth/auth_bloc.dart';
+import 'blocs/auth/auth_state.dart';
 import 'blocs/notification/notification_bloc.dart';
 import 'blocs/settings/settings_bloc.dart';
 import 'core/env/env.dart';
 import 'services/fcm_push_service.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/login/login_screen.dart';
+import 'screens/splash/splash_screen.dart';
 import 'services/attendance_service.dart';
 import 'services/auth_service.dart';
 import 'services/http_attendance_service.dart';
@@ -49,8 +51,16 @@ class AppRoot extends StatelessWidget {
   }
 }
 
-class AbsensiBumdesmaApp extends StatelessWidget {
+class AbsensiBumdesmaApp extends StatefulWidget {
   const AbsensiBumdesmaApp({super.key});
+
+  @override
+  State<AbsensiBumdesmaApp> createState() => _AbsensiBumdesmaAppState();
+}
+
+class _AbsensiBumdesmaAppState extends State<AbsensiBumdesmaApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +71,35 @@ class AbsensiBumdesmaApp extends StatelessWidget {
         BlocProvider(create: (_) => NotificationBloc()),
         BlocProvider(create: (_) => SettingsBloc()),
       ],
-      child: MaterialApp(
-        title: 'E-Absensi',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        home: const LoginScreen(),
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (previous, current) =>
+            previous != current &&
+            current.operation == AuthOperation.sessionExpired &&
+            current.status == AuthStatus.success,
+        listener: (context, state) {
+          final navigator = _navigatorKey.currentState;
+          if (navigator != null) {
+            navigator.pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
+            );
+          }
+          _messengerKey.currentState?.showSnackBar(
+            SnackBar(
+              content: Text(
+                state.error ?? 'Sesi berakhir, silakan login lagi.',
+              ),
+            ),
+          );
+        },
+        child: MaterialApp(
+          title: 'E-Absensi',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          navigatorKey: _navigatorKey,
+          scaffoldMessengerKey: _messengerKey,
+          home: const SplashScreen(),
+        ),
       ),
     );
   }

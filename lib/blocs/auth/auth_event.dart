@@ -44,3 +44,11 @@ class UpdateEmailRequested extends AuthEvent {
 class LogoutRequested extends AuthEvent {
   const LogoutRequested();
 }
+
+class SessionRestoreRequested extends AuthEvent {
+  const SessionRestoreRequested();
+}
+
+class SessionExpired extends AuthEvent {
+  const SessionExpired();
+}

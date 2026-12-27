@@ -105,8 +105,9 @@ class HttpAuthService implements AuthService {
   Future<void> logout() async {
     try {
       await _api.post('/auth/logout');
-    } on ApiException catch (_) {
-      // Ignore backend errors on logout — always clear the local session.
+    } catch (_) {
+      // Offline atau error backend tidak boleh menghalangi logout:
+      // sesi lokal selalu dihapus di finally.
     } finally {
       await SessionStore.clear();
     }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/network/session_store.dart';
 import '../../services/auth_service.dart';
 import '../../services/fcm_push_service.dart';
 import 'auth_event.dart';
@@ -37,9 +38,13 @@ String _friendlyError(Object e, {required String fallback}) {
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc() : super(const AuthState()) {
     on<LoginRequested>(_onLoginRequested);
+    on<SessionRestoreRequested>(_onSessionRestoreRequested);
+    on<SessionExpired>(_onSessionExpired);
     on<ChangePasswordRequested>(_onChangePasswordRequested);
     on<UpdateEmailRequested>(_onUpdateEmailRequested);
     on<LogoutRequested>(_onLogoutRequested);
+
+    ApiClient.instance.onSessionExpired = () => add(const SessionExpired());
   }
 
   Future<void> _onLoginRequested(
@@ -59,6 +64,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         nip: event.nip,
         password: event.password,
       );
+      await SessionStore.saveUser(user);
       // Aktifkan push FCM untuk sesi ini: minta izin notifikasi (Android
       // 13+/iOS), lalu daftarkan token perangkat ke backend atas NIP ini
       // supaya keputusan izin/cuti & jadwal piket muncul di notif bar HP.
@@ -110,13 +116,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final resolvedEmail = (event.email != null && event.email!.isNotEmpty)
           ? event.email
           : currentUser.email;
+      final updatedUser = currentUser.copyWith(
+        mustChangePassword: false,
+        email: resolvedEmail,
+        mustAddEmail: resolvedEmail == null || resolvedEmail.isEmpty,
+      );
+      await SessionStore.saveUser(updatedUser);
       emit(
         state.copyWith(
-          user: currentUser.copyWith(
-            mustChangePassword: false,
-            email: resolvedEmail,
-            mustAddEmail: resolvedEmail == null || resolvedEmail.isEmpty,
-          ),
+          user: updatedUser,
           operation: AuthOperation.changePassword,
           status: AuthStatus.success,
           clearError: true,
@@ -155,9 +163,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         nip: currentUser.nip,
         email: event.email,
       );
+      final updatedUser = currentUser.copyWith(
+        email: event.email,
+        mustAddEmail: false,
+      );
+      await SessionStore.saveUser(updatedUser);
       emit(
         state.copyWith(
-          user: currentUser.copyWith(email: event.email, mustAddEmail: false),
+          user: updatedUser,
           operation: AuthOperation.updateEmail,
           status: AuthStatus.success,
           clearError: true,
@@ -176,6 +189,98 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  Future<void> _onSessionRestoreRequested(
+    SessionRestoreRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        operation: AuthOperation.restore,
+        status: AuthStatus.loading,
+        clearError: true,
+      ),
+    );
+
+    try {
+      final accessToken = await SessionStore.getAccessToken();
+      final refreshToken = await SessionStore.getRefreshToken();
+      final nip = await SessionStore.getNip();
+      final user = await SessionStore.getUser();
+
+      if (accessToken == null ||
+          accessToken.isEmpty ||
+          refreshToken == null ||
+          refreshToken.isEmpty ||
+          nip == null ||
+          nip.isEmpty ||
+          user == null) {
+        await SessionStore.clear();
+        emit(
+          state.copyWith(
+            clearUser: true,
+            operation: AuthOperation.restore,
+            status: AuthStatus.failure,
+            clearError: true,
+          ),
+        );
+        return;
+      }
+
+      // Layar ganti password butuh password sementara yang tidak disimpan,
+      // jadi sesi yang masih wajib ganti password tidak dipulihkan.
+      if (user.mustChangePassword) {
+        await SessionStore.clear();
+        emit(
+          state.copyWith(
+            clearUser: true,
+            operation: AuthOperation.restore,
+            status: AuthStatus.failure,
+            clearError: true,
+          ),
+        );
+        return;
+      }
+
+      unawaited(FcmPushService.instance.start(nip: nip));
+      emit(
+        state.copyWith(
+          user: user,
+          operation: AuthOperation.restore,
+          status: AuthStatus.success,
+          clearError: true,
+        ),
+      );
+    } catch (_) {
+      try {
+        await SessionStore.clear();
+      } catch (_) {}
+      emit(
+        state.copyWith(
+          clearUser: true,
+          operation: AuthOperation.restore,
+          status: AuthStatus.failure,
+          clearError: true,
+        ),
+      );
+    }
+  }
+
+  void _onSessionExpired(SessionExpired event, Emitter<AuthState> emit) {
+    if (state.user == null &&
+        state.operation == AuthOperation.sessionExpired) {
+      return;
+    }
+    unawaited(FcmPushService.instance.stop());
+    emit(
+      state.copyWith(
+        clearUser: true,
+        operation: AuthOperation.sessionExpired,
+        status: AuthStatus.success,
+        error: 'Sesi berakhir, silakan login lagi.',
+      ),
+    );
+  }
+
   Future<void> _onLogoutRequested(
     LogoutRequested event,
     Emitter<AuthState> emit,
@@ -191,8 +296,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     // Lepas ikatan token push dengan NIP ini di backend SEBELUM sesi
     // dihapus: endpoint /api/push/unregister butuh Authorization Bearer,
     // yang sudah tidak ada kalau SessionStore sudah dibersihkan dulu.
-    await FcmPushService.instance.stop();
-    await AuthService.instance.logout();
+    // Kegagalan stop() tidak boleh menghalangi logout.
+    try {
+      await FcmPushService.instance.stop();
+    } catch (_) {}
+    try {
+      await AuthService.instance.logout();
+    } catch (_) {
+      // Logout offline tetap berhasil: sesi lokal dibersihkan di bawah.
+    }
+    await SessionStore.clear();
     emit(
       state.copyWith(
         clearUser: true,
