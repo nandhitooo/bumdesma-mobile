@@ -1,280 +1,210 @@
-# Absensi BUMDESMA Podo Rukun LKD — Mobile App (Flutter)
+# E-Absensi
 
-Aplikasi mobile untuk Sistem Manajemen Absensi Pegawai Berbasis QR Code
-pada BUMDESMA Podo Rukun LKD, dibuat sesuai mockup dan workflow pada
-Laporan Akhir (Sub Bab 3.2.6 – 3.2.10).
+Aplikasi mobile presensi pegawai berbasis QR Code untuk **BUMDESMA Podo Rukun LKD**.
+Aplikasi dibuat dengan Flutter, memakai backend REST API, dan memvalidasi absensi
+dengan token QR kantor serta geofencing lokasi (jarak GPS ke kantor).
 
-## Fitur yang sudah diimplementasikan
+## Fitur
 
-- **Login** dengan NIP + password, termasuk alur wajib ganti password
-  pada login pertama.
-- **Dashboard**: ringkasan absensi hari ini (jam masuk/pulang, status),
-  panel notifikasi (jadwal piket & status izin/cuti).
-- **Scan QR**: pilih Absen Masuk / Absen Pulang → kamera QR
-  (`mobile_scanner`) → validasi token + **geofencing** (jarak GPS ke
-  kantor, Haversine formula) → hasil (Tepat Waktu / Terlambat / Diterima /
-  Lembur / Ditolak), sesuai mockup Gambar 3.26–3.34.
-- **Ajukan Izin & Cuti**: tanggal, jenis, alasan, lampiran file
-  (.pdf/.docx).
-- **Riwayat**: daftar absensi bulanan dengan status berwarna.
-- **Profile**: data pegawai, reset password, log-out.
-- Aturan Sabtu piket: tombol absen otomatis disembunyikan jika pegawai
-  tidak terjadwal piket pada hari Sabtu.
+- **Login** dengan NIP dan kata sandi, termasuk alur wajib ganti kata sandi pada
+  login pertama.
+- **Lupa kata sandi** lewat kode OTP yang dikirim ke email pemulihan, serta
+  tautkan/ubah email pemulihan dari menu profil.
+- **Dashboard**: ringkasan absensi hari ini, jadwal piket berikutnya, panel
+  notifikasi, tombol aksi cepat, dan info kantor.
+- **Scan QR**: pilih Absen Masuk atau Absen Pulang, pindai QR dengan kamera
+  (`mobile_scanner`), lalu app memvalidasi token QR kantor dan geofencing
+  (jarak GPS ke kantor memakai rumus Haversine). Hasil scan ditampilkan di
+  layar hasil (tepat waktu, terlambat, diterima, lembur, atau ditolak).
+- **Pengajuan Izin, Sakit, dan Cuti**: rentang tanggal, alasan, lampiran file
+  (`.pdf`/`.docx`), dan status pengajuan.
+- **Riwayat**: daftar absensi bulanan.
+- **Notifikasi**: panel notifikasi di dalam app dengan jumlah notifikasi belum
+  dibaca, ditambah push notification FCM ke notif bar (channel `piket` dan
+  `izin_cuti`) bila push diaktifkan di `.env`.
+- **Profil**: data pegawai, salin NIP, ubah email, ubah kata sandi, info
+  aplikasi, dan keluar akun.
+- **Navigasi bawah**: Beranda, Izin, Scan, Riwayat, Profil.
 
-App sudah terhubung ke backend nyata: `main.dart` mengganti semua service
-dengan implementasi HTTP (`HttpAuthService`, `HttpAttendanceService`,
-`HttpLeaveService`, `HttpSettingsService`, `HttpNotificationService`)
-yang memanggil REST API Node.js lewat `core/network/api_client.dart`.
-Implementasi mock di `services/*_service.dart` dipertahankan sebagai
-fallback/demo tanpa server — cukup tukar kembali
-`XxxService.instance = MockXxxService()` di `main.dart`.
-Tidak ada kode UI yang perlu diubah.
+## Teknologi
 
-## Struktur proyek
+- **Framework**: Flutter dengan constraint `>=3.44.0 <3.51.0`, Dart SDK
+  `>=3.12.0 <4.0.0` (lihat `pubspec.yaml`).
+- **State management**: `flutter_bloc` dan `equatable`.
+- **Networking**: `http`, `http_parser`, `mime`.
+- **Konfigurasi**: `flutter_dotenv`.
+- **QR**: `mobile_scanner`.
+- **Lokasi & geofencing**: `geolocator`, `permission_handler`,
+  `google_maps_flutter`.
+- **Lampiran**: `file_picker`.
+- **Sesi**: `flutter_secure_storage`.
+- **Push notification**: `firebase_core`, `firebase_messaging`,
+  `flutter_local_notifications`, `timezone`.
+- **Tanggal**: `intl`.
+- **UI**: `material_ui`, `cupertino_icons`.
+- **Development**: `flutter_launcher_icons`, `flutter_lints`.
+
+## Struktur folder
 
 ```
 lib/
-  core/           # theme, .env wrapper, geofencing math (Haversine)
-  models/         # AppUser, DailyAttendance, ScanResult, LeaveRequest, dll
-  services/       # interface service + implementasi mock & HTTP (auth, attendance, leave, notification, settings)
-  state/          # AuthProvider, AttendanceProvider (ChangeNotifier)
-  screens/        # login, dashboard, scan, leave, history, profile
-  shell/          # bottom navigation (Beranda/Riwayat/Scan/Izin/Profil)
+  blocs/
+    auth/           auth_bloc.dart, auth_event.dart, auth_state.dart
+    attendance/     attendance_bloc.dart, attendance_event.dart, attendance_state.dart
+    notification/   notification_bloc.dart, notification_event.dart, notification_state.dart
+    settings/       settings_bloc.dart, settings_event.dart, settings_state.dart
+  core/
+    env/            env.dart (pembacaan .env)
+    network/        api_client.dart, session_store.dart
+    theme/          app_theme.dart
+    utils/          geo_utils.dart (Haversine)
+  models/           user, attendance, leave_request, notification_item,
+                    piket_assignment, work_schedule
+  services/         auth, attendance, leave, settings, notification
+                    (interface + implementasi HTTP) dan fcm_push_service.dart
+  screens/
+    login/          login_screen, forgot_password_screen,
+                    change_password_screen, add_email_screen
+    dashboard/      dashboard_screen + widgets/
+    scan/           scan_select_screen, scan_camera_screen, result/
+    leave/          leave_form_screen
+    history/        history_screen
+    notification/   notification_panel
+    profile/        profile_screen
+  shell/            main_shell.dart (navigasi bawah)
+  widgets/          app_header, section_card, status_badge
   main.dart
-.env                    # Maps API keys (JANGAN commit ke git — sudah di .gitignore)
-.env.example            # template tanpa key asli
-native_setup/           # panduan + snippet untuk wiring key Maps ke Android/iOS native
+assets/images/      podo-rukun.png (logo & ikon aplikasi)
+docs/               push_notifications.md
+native_setup/       snippet wiring Google Maps API key ke Android/iOS native
+test/               widget_test.dart
+android/ ios/ linux/ web/   folder platform Flutter
+.env.example        template variabel environment
 ```
 
-## Setup
+## Alur BLoC
 
-### 1. Prasyarat
+`lib/main.dart` memuat `.env`, mengatur locale tanggal Indonesia, memasang
+implementasi HTTP untuk semua service, lalu menjalankan `MultiBlocProvider`
+untuk empat BLoC. Layar memakai `context.read<XBloc>().add(...)` untuk mengirim
+event, `BlocBuilder`/`BlocSelector` untuk membaca state, dan `BlocListener`
+untuk navigasi atau snackbar. Semua state bersifat immutable, memakai
+`Equatable`, dan diubah lewat `copyWith`.
 
-- **Flutter 3.50.1** (channel stable) dengan **Dart 3.14.x** — versi inilah
-  yang dipakai untuk `flutter analyze` dan `flutter build apk --debug`
-  terakhir (mesin Windows saat ini). `pubspec.yaml` memaku Flutter ke
-  `>=3.44.0 <3.51.0` (batas bawah = constraint Flutter tertinggi yang
-  diminta dependency yang ter-resolve, mis. `google_maps_flutter_android`;
-  batas atas menahan upgrade minor ke 3.51+ tapi tetap meloloskan patch
-  3.50.x, supaya `flutter pub get` tidak gagal setiap ada patch baru).
-  Jalankan `flutter doctor` dulu untuk memastikan environment kamu siap.
-- **JDK 17+** untuk build Android. Mesin Windows saat ini memakai JDK bawaan
-  Android Studio (JBR 25) tanpa konfigurasi tambahan, dan
-  `flutter build apk --debug` berhasil. Kalau perlu memilih JDK lain, set lewat
-  `flutter config --jdk-dir`, **bukan** `JAVA_HOME` dan **bukan**
-  `android/gradle.properties`:
+| BLoC | Event | Isi state utama | Tanggung jawab |
+| --- | --- | --- | --- |
+| `AuthBloc` | `LoginRequested`, `ChangePasswordRequested`, `UpdateEmailRequested`, `LogoutRequested` | `user`, `operation`, `status`, `error` | Login dan error ramah koneksi, ganti kata sandi, ubah email, logout. Login memanggil `FcmPushService.start(nip)`; logout menunggu `FcmPushService.stop()` selesai sebelum `AuthService.logout()`. |
+| `AttendanceBloc` | `TodayRefreshRequested(nip)`, `ScanRequested` | `today`, `todayStatus`, `scanStatus`, `scanResult`, `scanError`, `scanAttempt` | Memuat absensi hari ini dan menjalankan alur scan (token + geofencing), lalu memuat ulang data hari ini setelah scan. |
+| `NotificationBloc` | `NotificationRefreshRequested(nip)`, `NotificationsCleared` | `unreadCount`, `status` | Memuat jumlah notifikasi belum dibaca; saat refresh gagal jumlah lama dipertahankan; panel bisa ditandai sudah dibaca. |
+| `SettingsBloc` | `SettingsLoadIfNeeded`, `SettingsRefreshRequested` | `schedule`, `piketAssignments`, `status` | Memuat jadwal kerja dan jadwal piket sekali saat dibutuhkan (dengan penanganan gagal terpisah) serta getter `nextPiket`. |
 
-  ```bash
-  # Linux
-  flutter config --jdk-dir=/usr/lib/jvm/java-17-openjdk
-  # Windows (PowerShell)
-  flutter config --jdk-dir="C:\Program Files\Java\jdk-17"
-  ```
+## Prasyarat
 
-  Alasannya, urutan pencarian JDK di Flutter (`flutter_tools/lib/src/android/java.dart`)
-  adalah: `flutter config --jdk-dir` → **JDK bawaan Android Studio** →
-  `JAVA_HOME` → `java` di PATH, jadi `JAVA_HOME` **kalah** oleh JBR Android
-  Studio. Cek JDK yang benar-benar dipakai: `flutter doctor -v` → baris
-  `Java binary at:`.
-- Toolchain Android di repo: **Gradle 9.5.0**, **AGP 9.3.1**, **Kotlin 2.4.20**,
+- Flutter dengan versi dalam constraint `>=3.44.0 <3.51.0` dan Dart
+  `>=3.12.0 <4.0.0` (dari `pubspec.yaml`). Jalankan `flutter doctor` untuk
+  memastikan environment siap.
+- JDK 17 untuk build Android (dipakai `sourceCompatibility`,
+  `targetCompatibility`, dan `jvmTarget` di `android/app/build.gradle.kts`).
+- Konfigurasi Android di repo: Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20,
   `compileSdk` 37, `targetSdk` 36, `ndkVersion` 30.0.16248370.
-  - Angka di atas = default template `flutter create` Flutter 3.50.0, karena
-    Flutter 3.50 mewajibkan AGP >= 9.1.1 dan Gradle >= 9.5.0 (AGP 8.13.1
-    gagal saat apply `dev.flutter.flutter-gradle-plugin`).
-  - `compileSdk` 37 dan NDK 30.0.16248370 mengikuti yang terpasang di mesin
-    Windows ini; Flutter 3.50 default-nya compileSdk 36 / NDK 28.2.13676358.
-  - `android.newDsl=false` dan `android.builtInKotlin=false` dipertahankan
-    supaya DSL lama tetap dipakai.
+- Untuk fitur push notification: file `android/app/google-services.json` dari
+  Firebase (tidak di-commit; plugin google-services hanya diterapkan bila file
+  ada). Langkah lengkap ada di `docs/push_notifications.md`.
+- Untuk Google Maps: API key di `.env` dibaca SDK native, bukan runtime Dart.
+  Snippet pemasangan ada di `native_setup/`.
 
-- Copy `.env` dari `.env.example` kalau clone baru — `.env` di-`.gitignore`,
-  dan `flutter_dotenv` akan error saat app start kalau asset-nya tidak ada.
+## Konfigurasi `.env`
 
-### 2. Install dependencies
+`.env` tidak di-commit (ada di `.gitignore`) dan terdaftar sebagai asset di
+`pubspec.yaml`. Salin template dari `.env.example`, lalu isi dengan nilai
+backend dan kantor Anda. Nama variabel yang dipakai:
+
+```dotenv
+MAPS_API_ANDROID=your-android-maps-api-key
+MAPS_API_IOS=your-ios-maps-api-key
+API_BASE_URL=http://localhost:5000
+OFFICE_LATITUDE=-7.000000
+OFFICE_LONGITUDE=110.000000
+OFFICE_RADIUS_METERS=50
+PUSH_NOTIFICATIONS_ENABLED=false
+```
+
+| Variabel | Fungsi |
+| --- | --- |
+| `MAPS_API_ANDROID`, `MAPS_API_IOS` | API key Google Maps untuk sisi native Android/iOS. |
+| `API_BASE_URL` | URL dasar backend, **tanpa** akhiran `/api` (`ApiClient` yang menambahkan `/api`). |
+| `OFFICE_LATITUDE`, `OFFICE_LONGITUDE` | Koordinat kantor untuk validasi geofencing. |
+| `OFFICE_RADIUS_METERS` | Radius maksimal jarak dari kantor (meter). |
+| `PUSH_NOTIFICATIONS_ENABLED` | `true` untuk mengaktifkan inisialisasi Firebase dan notifikasi push. |
+
+Nilai di atas hanya contoh. Jangan menaruh key asli di file yang di-commit.
+
+## Menjalankan aplikasi
+
+Install dependency lebih dulu:
 
 ```bash
-cd mobile
 flutter pub get
 ```
 
-### 3. Generate folder platform (android/ ios/)
+Lalu atur `API_BASE_URL` sesuai cara menjalankan:
 
-Folder `android/` dan `ios/` **belum disertakan** (dibuat oleh Flutter
-tooling, bukan ditulis manual, supaya versi Gradle/Xcode selalu cocok
-dengan Flutter SDK kamu). Generate dengan:
+| Cara menjalankan | Nilai `API_BASE_URL` | Catatan |
+| --- | --- | --- |
+| HP/tablet fisik lewat USB | `http://localhost:5000` | Wajib jalankan `adb reverse tcp:5000 tcp:5000` di komputer. |
+| Emulator Android (AVD) | `http://10.0.2.2:5000` | `10.0.2.2` adalah alias komputer host dari dalam emulator. |
+| HP fisik lewat Wi-Fi | `http://<IP-LAN-komputer>:5000` | HP dan komputer di jaringan yang sama; port 5000 diizinkan firewall. |
 
-```bash
-flutter create --platforms=android,ios --org com.bumdesma .
-```
-
-Perintah ini aman dijalankan di folder yang sudah berisi `lib/` dan
-`pubspec.yaml` — ia hanya menambahkan folder platform yang belum ada,
-tidak menimpa kode Dart kamu.
-
-### 4. Wiring Google Maps API Key (Android & iOS)
-
-Kunci di `.env` (`MAPS_API_ANDROID`, `MAPS_API_IOS`) dipakai oleh Maps
-SDK secara **native**, bukan dibaca langsung oleh Dart saat runtime.
-Ikuti file-file di `native_setup/`:
-
-- `native_setup/android/AndroidManifest.xml.snippet` → tempel ke
-  `android/app/src/main/AndroidManifest.xml`
-- `native_setup/android/build.gradle.snippet` → tempel ke
-  `android/app/build.gradle` (atau versi `.kts`)
-- `native_setup/ios/Env.xcconfig.instructions` → buat
-  `ios/Flutter/Env.xcconfig` dan sertakan di `Debug.xcconfig` /
-  `Release.xcconfig`
-- `native_setup/ios/Info.plist.snippet` → tempel ke
-  `ios/Runner/Info.plist` dan `ios/Runner/AppDelegate.swift`
-
-Dengan pola ini, key **hanya ada di satu tempat** (`.env`), tidak perlu
-disalin manual ke berbagai file native, dan tidak pernah ter-commit ke
-git (`.env` sudah masuk `.gitignore`; gunakan `.env.example` sebagai
-referensi untuk kolaborator).
-
-⚠️ **Catatan keamanan**: karena kedua key Maps sempat dibagikan secara
-plaintext di percakapan ini, sebaiknya **rotate/regenerate** key
-tersebut di Google Cloud Console, lalu batasi (restrict) key baru
-berdasarkan nama paket Android / bundle ID iOS dan API yang diizinkan
-(Maps SDK for Android/iOS saja).
-
-### 5. Jalankan
+Jalankan aplikasi:
 
 ```bash
 flutter run
 ```
 
-Di PC Windows ini (tanpa emulator Android dan tanpa Visual Studio untuk
-desktop), jalankan versi web di Chrome:
-
-```bash
-cd mobile
-flutter run -d chrome --web-port 5599
-```
-
-Halaman terbuka di `http://localhost:5599`. Dukungan web ditambahkan lewat
-`flutter create --platforms=web .`; lampiran izin/cuti tetap bisa diunggah
-di web (file dibaca sebagai bytes, bukan path), dan push FCM otomatis
-dilewati. Untuk login, backend harus berjalan dan `API_BASE_URL` di `.env`
-mengarah ke `http://localhost:5000` (browser tidak bisa memakai
-`adb reverse`); bila `CORS_ORIGINS` backend diisi, tambahkan origin
-`http://localhost:5599`.
-
-## Menghubungkan app ke backend
-
-`API_BASE_URL` di `.env` harus menunjuk ke backend yang benar — nilainya
-berbeda tergantung cara menjalankan app (versi lengkap di `.env.example`):
-
-| Cara menjalankan | Nilai                           | Catatan                                      |
-| ---------------- | ------------------------------- | -------------------------------------------- |
-| HP/tablet fisik  | `http://localhost:5000`         | plus `adb reverse tcp:5000 tcp:5000`         |
-| Emulator (AVD)   | `http://10.0.2.2:5000`          | `10.0.2.2` = alias host dari dalam emulator  |
-| HP via Wi-Fi     | `http://<IP-LAN-komputer>:5000` | satu jaringan + port 5000 diizinkan firewall |
-
-Nilai ini **tanpa** akhiran `/api` — `ApiClient` yang menambahkan `/api`.
-
-Kalau backend dijalankan lewat Docker Compose (lihat README root), port host
-tetap **5000** dan sudah listen di `0.0.0.0`, jadi tabel di atas berlaku tanpa
-perubahan konfigurasi. `http://<IP-LAN-komputer>:5000` adalah nilai paling
-aman karena sekaligus bekerja untuk emulator, HP fisik via Wi-Fi, dan desktop
-Linux — dengan syarat HP ada di jaringan yang sama dan port 5000 tidak
-diblokir firewall. Database di container **terpisah** dari PostgreSQL lokal,
-jadi jalankan seeder dulu agar akun demo ada:
-
-```bash
-docker compose run --rm backend npx sequelize-cli db:seed:all
-```
-
-⚠️ `adb reverse` **hilang** setiap kali adb server restart atau device
-tercabut. Gejalanya persis seperti backend mati: app tiba-tiba "tidak bisa
-login" padahal server hidup. Solusinya cukup jalankan ulang:
+Untuk HP fisik lewat USB, mapping `adb reverse` hilang setiap kali adb restart
+atau device tercabut. Gejalanya seperti backend mati. Jalankan ulang:
 
 ```bash
 adb reverse tcp:5000 tcp:5000
-adb reverse --list   # untuk memastikan mapping-nya aktif
+adb reverse --list
 ```
 
-## Pindah OS (CachyOS ⇄ Windows)
+Catatan:
 
-Proyek ini dikerjakan di dua OS. Ada 2 hal yang **wajib** dijaga:
+- Backend harus berjalan di komputer yang sama dengan `API_BASE_URL`.
+- Folder `web/` tersedia; versi web bisa dijalankan dengan
+  `flutter run -d chrome`, tetapi push FCM dilewati di web (`FcmPushService`
+  hanya aktif di Android/iOS).
+- QR Code uji berisi token kantor: `BUMDESMA-PODORUKUN-LKD-OFFICE-TOKEN`
+  (sama dengan `AttendanceService.validOfficeToken` di
+  `lib/services/attendance_service.dart`).
+- Saat menguji di emulator, samakan lokasi mock emulator dengan koordinat
+  `OFFICE_LATITUDE`/`OFFICE_LONGITUDE` agar validasi geofencing lolos.
 
-1. **Jangan commit/menyalin path absolut per-OS.** Yang sudah dibereskan:
-   `org.gradle.java.home` di `android/gradle.properties` (dulu berisi path
-   JDK CachyOS, bikin Gradle gagal total di Windows). Yang perlu kamu jaga:
-   `android/local.properties` berisi `sdk.dir` + `flutter.sdk` yang berbeda
-   tiap OS — file ini sudah di-`.gitignore`, jadi **jangan** disalin manual
-   antar mesin dan jangan ditaruh di folder yang di-sync (OneDrive/drive
-   bersama). Biarkan `flutter run`/Android Studio yang menulis ulang.
-2. **Selalu bersihkan cache generated saat ganti OS**, karena isinya path
-   absolut OS sebelumnya (`.flutter-plugins-dependencies` contohnya menunjuk
-   ke pub cache Windows `C:\Users\...\Pub\Cache`, sedangkan di CachyOS
-   pub cache-nya `~/.pub-cache`).
-3. `android/app/build.gradle.kts` mem-pin `ndkVersion = "30.0.16248370"`,
-   `compileSdk` 37, dan `targetSdk` 36. Kalau di OS satunya NDK/platform versi
-   itu belum terinstall, Gradle berhenti dengan _“No version of NDK matched”_.
-   Install lewat SDK Manager (`sdkmanager "ndk;30.0.16248370"
-"platforms;android-37"`), atau samakan `ndkVersion` di kedua mesin.
-4. Di Windows tanpa Developer Mode, `flutter clean` menghapus
-   `linux/flutter/ephemeral/.plugin_symlinks`, lalu `flutter pub get` bisa
-   berhenti dengan “Building with plugins requires symlink support”. Aktifkan
-   Developer Mode (`start ms-settings:developers`) — cara yang disarankan
-   Flutter — atau jalankan ulang `flutter pub get`; folder symlink sudah
-   dibuat sehingga percobaan berikutnya lolos.
+## Build APK
 
 ```bash
-flutter clean
-rm -rf .dart_tool build android/.gradle android/.kotlin .flutter-plugins-dependencies
-flutter pub get
-flutter run
+flutter build apk --debug
 ```
 
-Catatan: folder platform yang ada baru `android/`, `ios/`, dan `linux/`.
-Kalau mau jalan di desktop Windows, generate dulu:
+Hasil build ada di `build/app/outputs/flutter-apk/app-debug.apk`. Build release
+memerlukan keystore dan konfigurasi signing sendiri; file `android/key.properties`,
+`*.jks`, dan `*.keystore` tidak di-commit.
+
+## Pemeriksaan kode
 
 ```bash
-flutter create --platforms=windows .
+flutter analyze
+flutter test
 ```
 
-### Akun demo (backend seeder)
+## Catatan tambahan
 
-Dibuat oleh seeder backend
-`backend/src/seeders/20260101000002-users.js`
-(`npx sequelize-cli db:seed:all` di folder backend). Login ini memakai
-backend nyata — bukan lagi mock service.
-
-| NIP        | Password    | Catatan                                                  |
-| ---------- | ----------- | -------------------------------------------------------- |
-| 3124510004 | 12345678    | Password permanen — langsung masuk dashboard             |
-| KAR001     | Pegawai@123 | Wajib ganti password saat login pertama (is_first_login) |
-
-⚠️ Akun **admin** tidak bisa dipakai login di app mobile: admin tersimpan
-di tabel `admin_accounts` yang terpisah dari `users` pegawai, dan hanya
-bisa login lewat web frontend.
-
-QR Code yang valid untuk demo scan: buat QR Code apa saja yang berisi
-teks persis berikut (misal via generator QR online), lalu scan dengan
-kamera perangkat/emulator kamu:
-
-```
-BUMDESMA-PODORUKUN-LKD-OFFICE-TOKEN
-```
-
-Karena geofencing membandingkan lokasi GPS aktual perangkat terhadap
-koordinat kantor di `.env` (`OFFICE_LATITUDE`/`OFFICE_LONGITUDE`,
-radius `OFFICE_RADIUS_METERS`), saat testing di emulator kamu bisa
-mengatur lokasi mock emulator ke koordinat yang sama agar validasi
-lolos (di Android Studio: Extended Controls → Location).
-
-## Menghubungkan ke backend nyata (sudah terpasang)
-
-Semua service sudah di-wiring ke implementasi HTTP di `main.dart`:
-
-```dart
-AuthService.instance = HttpAuthService(); // dst. untuk attendance, leave,
-                                          // settings, notification
-```
-
-`HttpAuthService` dkk. memakai `ApiClient` (package `http`) yang membaca
-`Env.apiBaseUrl` dari `.env` — lihat bagian "Menghubungkan app ke backend"
-di atas untuk nilai `API_BASE_URL` per skenario (HP fisik/emulator/Wi-Fi).
-Kalau butuh mode demo tanpa server, cukup kembalikan
-`XxxService.instance = MockXxxService()` di `main.dart`.
+- Nama tampilan aplikasi adalah **E-Absensi** (`android:label` di
+  `AndroidManifest.xml`, `CFBundleDisplayName` di `Info.plist`, dan
+  `MaterialApp.title`). Nama organisasi **BUMDESMA Podo Rukun LKD** tetap
+  dipakai di teks identitas organisasi.
+- Ikon launcher Android/iOS di-generate dari `assets/images/podo-rukun.png`
+  lewat `dart run flutter_launcher_icons`. Ikon notifikasi lokal Android
+  memakai `@mipmap/ic_launcher`.
+- Docs push notification: `docs/push_notifications.md`.
