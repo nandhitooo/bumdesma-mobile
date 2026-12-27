@@ -13,7 +13,7 @@ void main() {
   testWidgets('App loads and shows login title', (WidgetTester tester) async {
     await tester.pumpWidget(const AbsensiBumdesmaApp());
 
-    expect(find.text('BUMDESMA'), findsOneWidget);
+    expect(find.text('E-Absensi'), findsOneWidget);
     expect(find.text('Masuk Sekarang'), findsOneWidget);
   });
 }

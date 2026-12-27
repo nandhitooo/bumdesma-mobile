@@ -140,7 +140,7 @@ class FcmPushService {
     final type = message.data['type'] as String?;
     final title = message.notification?.title ??
         (message.data['title'] as String?) ??
-        'Notifikasi BUMDESMA';
+        'Notifikasi E-Absensi';
     final body = message.notification?.body ??
         (message.data['body'] as String?) ??
         '';

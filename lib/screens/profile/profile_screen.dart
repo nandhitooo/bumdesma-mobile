@@ -33,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'Anda yakin ingin keluar dari akun presensi BUMDESMA?',
+          'Anda yakin ingin keluar dari akun presensi E-Absensi?',
           style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
         actions: [
@@ -102,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             const Text(
-              'BUMDESMA Mobile',
+              'E-Absensi',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -336,7 +336,7 @@ class ProfileScreen extends StatelessWidget {
                       _ActionTile(
                         icon: Icons.info_outline_rounded,
                         label: 'Tentang Aplikasi',
-                        subtitle: 'Versi 1.0.0 & Informasi BUMDESMA',
+                        subtitle: 'Versi 1.0.0 & Informasi E-Absensi',
                         onTap: () => _showAboutApp(context),
                       ),
                     ],

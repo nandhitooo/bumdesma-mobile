@@ -125,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'BUMDESMA',
+                      'E-Absensi',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,

@@ -62,7 +62,7 @@ class AbsensiBumdesmaApp extends StatelessWidget {
         BlocProvider(create: (_) => SettingsBloc()),
       ],
       child: MaterialApp(
-        title: 'BUMDESMA',
+        title: 'E-Absensi',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         home: const LoginScreen(),
