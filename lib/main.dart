@@ -1,6 +1,4 @@
-import 'package:device_preview/device_preview.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
@@ -29,10 +27,6 @@ Future<void> main() async {
   await Env.load();
   await initializeDateFormatting('id_ID', null);
 
-  // Wajib didaftarkan SEBELUM runApp supaya pesan FCM data-only yang
-  // datang saat app di background/terminated tetap tampil di notif bar.
-  // Notifikasi "notification payload" dari backend sudah otomatis
-  // ditampilkan OS; ini jaring pengaman untuk data-only message.
   if (Env.pushNotificationsEnabled) {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
@@ -46,37 +40,17 @@ Future<void> main() async {
   runApp(const AppRoot());
 }
 
-/// Root aplikasi: satu-satunya tempat yang tahu soal DevicePreview.
-///
-/// - `flutter run` (debug & profile) → app dibungkus DevicePreview.
-/// - `flutter build --release`       → app dirender langsung, tanpa preview.
-///
-/// Karena [kReleaseMode] adalah const, cabang release di bawah ikut dibuang
-/// saat kompilasi, jadi overlay preview tidak pernah terpasang di build rilis.
 class AppRoot extends StatelessWidget {
   const AppRoot({super.key});
 
   @override
   Widget build(BuildContext context) {
-    if (kReleaseMode) {
-      return const AbsensiBumdesmaApp();
-    }
-    return DevicePreview(
-      builder: (_) => const AbsensiBumdesmaApp(withDevicePreview: true),
-    );
+    return const AbsensiBumdesmaApp();
   }
 }
 
 class AbsensiBumdesmaApp extends StatelessWidget {
-  /// Hanya `true` kalau widget ini dipasang di dalam [DevicePreview].
-  ///
-  /// Default-nya `false`, sehingga memakai app ini di luar preview (mis. widget
-  /// test atau build release) tidak pernah menyentuh `DevicePreview.locale` /
-  /// `DevicePreview.appBuilder`, yang butuh ancestor DevicePreview dan akan
-  /// gagal kalau dipanggil tanpa wrapper.
-  final bool withDevicePreview;
-
-  const AbsensiBumdesmaApp({super.key, this.withDevicePreview = false});
+  const AbsensiBumdesmaApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -91,8 +65,6 @@ class AbsensiBumdesmaApp extends StatelessWidget {
         title: 'BUMDESMA',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        locale: withDevicePreview ? DevicePreview.locale(context) : null,
-        builder: withDevicePreview ? DevicePreview.appBuilder : null,
         home: const LoginScreen(),
       ),
     );
