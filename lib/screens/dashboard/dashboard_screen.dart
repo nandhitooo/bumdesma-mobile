@@ -1,13 +1,20 @@
 import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/attendance/attendance_bloc.dart';
+import '../../blocs/attendance/attendance_event.dart';
+import '../../blocs/attendance/attendance_state.dart';
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
+import '../../blocs/notification/notification_bloc.dart';
+import '../../blocs/notification/notification_event.dart';
+import '../../blocs/notification/notification_state.dart';
+import '../../blocs/settings/settings_bloc.dart';
+import '../../blocs/settings/settings_event.dart';
+import '../../blocs/settings/settings_state.dart';
 import '../../core/theme/app_theme.dart';
-import '../../state/attendance_provider.dart';
-import '../../state/auth_provider.dart';
-import '../../state/notification_provider.dart';
-import '../../state/settings_provider.dart';
 import '../../widgets/app_header.dart';
 import '../history/history_screen.dart';
 import '../leave/leave_form_screen.dart';
@@ -39,12 +46,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final nip = context.read<AuthProvider>().user?.nip;
+      final nip = context.read<AuthBloc>().state.user?.nip;
       if (nip != null) {
-        context.read<AttendanceProvider>().refreshToday(nip);
-        context.read<NotificationProvider>().refresh(nip);
+        context.read<AttendanceBloc>().add(TodayRefreshRequested(nip));
+        context.read<NotificationBloc>().add(
+          NotificationRefreshRequested(nip),
+        );
       }
-      context.read<SettingsProvider>().loadIfNeeded();
+      context.read<SettingsBloc>().add(const SettingsLoadIfNeeded());
     });
   }
 
@@ -71,14 +80,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _openNotifications(String nip) async {
-    context.read<NotificationProvider>().clear();
+    context.read<NotificationBloc>().add(const NotificationsCleared());
     await showNotificationPanel(context, nip);
     if (!mounted) return;
-    context.read<NotificationProvider>().refresh(nip);
+    context.read<NotificationBloc>().add(NotificationRefreshRequested(nip));
   }
 
   void _showOfficeInfo() {
-    final schedule = context.read<SettingsProvider>().schedule;
+    final schedule = context.read<SettingsBloc>().state.schedule;
 
     final jamReguler = schedule != null
         ? '${schedule.jamMasukLabel} - ${schedule.jamPulangLabel} WIB'
@@ -226,52 +235,89 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Future<void> _refreshAll(BuildContext context, String? nip) async {
+    final attendanceBloc = context.read<AttendanceBloc>();
+    final notificationBloc = context.read<NotificationBloc>();
+    final settingsBloc = context.read<SettingsBloc>();
+
+    if (nip != null) {
+      final todayDone = attendanceBloc.stream.firstWhere(
+        (state) => state.todayStatus != AttendanceLoadStatus.loading,
+      );
+      attendanceBloc.add(TodayRefreshRequested(nip));
+      await todayDone;
+      if (!context.mounted) return;
+
+      final notificationDone = notificationBloc.stream.firstWhere(
+        (state) => state.status != NotificationLoadStatus.loading,
+      );
+      notificationBloc.add(NotificationRefreshRequested(nip));
+      await notificationDone;
+      if (!context.mounted) return;
+    }
+
+    final settingsDone = settingsBloc.stream.firstWhere(
+      (state) => state.status != SettingsLoadStatus.loading,
+    );
+    settingsBloc.add(const SettingsRefreshRequested());
+    await settingsDone;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    final attendance = context.watch<AttendanceProvider>();
-    final notification = context.watch<NotificationProvider>();
-    final settings = context.watch<SettingsProvider>();
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: RefreshIndicator(
         color: AppColors.primary,
-        onRefresh: () async {
-          final notificationProvider = context.read<NotificationProvider>();
-          final settingsProvider = context.read<SettingsProvider>();
-          if (user != null) {
-            await attendance.refreshToday(user.nip);
-            if (!mounted) return;
-            await notificationProvider.refresh(user.nip);
-          }
-          if (!mounted) return;
-          await settingsProvider.refresh();
-        },
+        onRefresh: () => _refreshAll(
+          context,
+          context.read<AuthBloc>().state.user?.nip,
+        ),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
-              child: _buildHeader(
-                user?.nama ?? '',
-                user?.jabatan ?? '',
-                user?.nip ?? '',
-                notification.hasUnread,
+              child: BlocBuilder<AuthBloc, AuthState>(
+                builder: (context, authState) {
+                  final user = authState.user;
+                  return BlocSelector<NotificationBloc, NotificationState, bool>(
+                    selector: (state) => state.hasUnread,
+                    builder: (context, hasUnread) => _buildHeader(
+                      user?.nama ?? '',
+                      user?.jabatan ?? '',
+                      user?.nip ?? '',
+                      hasUnread,
+                    ),
+                  );
+                },
               ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  AttendanceSummaryCard(
-                    record: attendance.today,
-                    loading: attendance.loading,
-                    schedule: settings.schedule,
+                  BlocBuilder<SettingsBloc, SettingsState>(
+                    builder: (context, settings) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          BlocBuilder<AttendanceBloc, AttendanceState>(
+                            builder: (context, attendance) =>
+                                AttendanceSummaryCard(
+                              record: attendance.today,
+                              loading: attendance.loading,
+                              schedule: settings.schedule,
+                            ),
+                          ),
+                          if (settings.nextPiket != null) ...[
+                            const SizedBox(height: 16),
+                            PiketNextCard(assignment: settings.nextPiket!),
+                          ],
+                        ],
+                      );
+                    },
                   ),
-                  if (settings.nextPiket != null) ...[
-                    const SizedBox(height: 16),
-                    PiketNextCard(assignment: settings.nextPiket!),
-                  ],
                   const SizedBox(height: 24),
                   const Row(
                     children: [

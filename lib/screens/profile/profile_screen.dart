@@ -1,9 +1,11 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_event.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
-import '../../state/auth_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 import '../login/add_email_screen.dart';
@@ -57,13 +59,7 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      await context.read<AuthProvider>().logout();
-      if (context.mounted) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-          (route) => false,
-        );
-      }
+      context.read<AuthBloc>().add(const LogoutRequested());
     }
   }
 
@@ -144,15 +140,27 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final user = auth.user;
-    final initial = (user?.nama.isNotEmpty ?? false)
-        ? user!.nama[0].toUpperCase()
-        : '?';
-    final email = user?.email ?? '';
-    final emailFilled = email.isNotEmpty;
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.operation == AuthOperation.logout &&
+          current.status == AuthStatus.success,
+      listener: (context, state) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+      },
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) {
+          final user = state.user;
+          final initial = (user?.nama.isNotEmpty ?? false)
+              ? user!.nama[0].toUpperCase()
+              : '?';
+          final email = user?.email ?? '';
+          final emailFilled = email.isNotEmpty;
 
-    return Scaffold(
+          return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
@@ -376,6 +384,9 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+        },
       ),
     );
   }

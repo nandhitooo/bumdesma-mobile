@@ -1,8 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_event.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
-import '../../state/auth_provider.dart';
 import '../login/add_email_screen.dart';
 import '../login/change_password_screen.dart';
 import '../login/forgot_password_screen.dart';
@@ -19,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _nipController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  String _typedPassword = '';
 
   @override
   void dispose() {
@@ -27,34 +30,14 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final auth = context.read<AuthProvider>();
-    final typedPassword = _passwordController.text;
-    final ok = await auth.login(_nipController.text.trim(), typedPassword);
-    if (!mounted) return;
-
-    if (ok) {
-      if (auth.mustChangePassword) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) =>
-                ChangePasswordScreen(temporaryPassword: typedPassword),
-          ),
-        );
-      } else if (auth.mustAddEmail) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AddEmailScreen()),
-        );
-      } else {
-        Navigator.of(
-          context,
-        ).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
-      }
-    } else if (auth.error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(auth.error!)));
-    }
+  void _submit() {
+    _typedPassword = _passwordController.text;
+    context.read<AuthBloc>().add(
+      LoginRequested(
+        nip: _nipController.text.trim(),
+        password: _typedPassword,
+      ),
+    );
   }
 
   void _openForgotPassword() {
@@ -65,9 +48,36 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-
-    return Scaffold(
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.operation == AuthOperation.login,
+      listener: (context, state) {
+        if (state.status == AuthStatus.success) {
+          if (state.mustChangePassword) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) =>
+                    ChangePasswordScreen(temporaryPassword: _typedPassword),
+              ),
+            );
+          } else if (state.mustAddEmail) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const AddEmailScreen()),
+            );
+          } else {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const MainShell()),
+            );
+          }
+        } else if (state.status == AuthStatus.failure &&
+            state.error != null) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.error!)));
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.primary,
       body: Stack(
         children: [
@@ -255,28 +265,32 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          ElevatedButton(
-                            onPressed: auth.loading ? null : _submit,
-                            child: auth.loading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.4,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text('Masuk Sekarang'),
-                                      SizedBox(width: AppSpacing.sm),
-                                      Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 18,
+                          BlocSelector<AuthBloc, AuthState, bool>(
+                            selector: (state) => state.loading,
+                            builder: (context, loading) => ElevatedButton(
+                              onPressed: loading ? null : _submit,
+                              child: loading
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.4,
+                                        color: Colors.white,
                                       ),
-                                    ],
-                                  ),
+                                    )
+                                  : const Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text('Masuk Sekarang'),
+                                        SizedBox(width: AppSpacing.sm),
+                                        Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ),
+                            ),
                           ),
                         ],
                       ),
@@ -299,6 +313,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

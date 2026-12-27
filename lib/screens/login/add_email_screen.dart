@@ -1,8 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_event.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
-import '../../state/auth_provider.dart';
 import '../../shell/main_shell.dart';
 import '../../widgets/app_header.dart';
 
@@ -16,11 +18,12 @@ class AddEmailScreen extends StatefulWidget {
 class _AddEmailScreenState extends State<AddEmailScreen> {
   late final TextEditingController _emailController;
   static final _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+  bool _wasVoluntary = false;
 
   @override
   void initState() {
     super.initState();
-    final currentEmail = context.read<AuthProvider>().user?.email;
+    final currentEmail = context.read<AuthBloc>().state.user?.email;
     _emailController = TextEditingController(text: currentEmail ?? '');
   }
 
@@ -30,7 +33,7 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
     super.dispose();
   }
 
-  bool get _isVoluntary => !(context.read<AuthProvider>().mustAddEmail);
+  bool get _isVoluntary => !(context.read<AuthBloc>().state.mustAddEmail);
 
   Future<void> _submit() async {
     final email = _emailController.text.trim();
@@ -43,25 +46,8 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
       return;
     }
 
-    final auth = context.read<AuthProvider>();
-    final wasVoluntary = _isVoluntary;
-    final ok = await auth.updateEmail(email);
-    if (!mounted) return;
-
-    if (ok) {
-      if (wasVoluntary) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Email pemulihan berhasil disimpan.')),
-        );
-      } else {
-        Navigator.of(
-          context,
-        ).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
-      }
-    } else if (auth.error != null) {
-      _showError(auth.error!);
-    }
+    _wasVoluntary = _isVoluntary;
+    context.read<AuthBloc>().add(UpdateEmailRequested(email: email));
   }
 
   void _showError(String msg) {
@@ -70,10 +56,30 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
     final voluntary = _isVoluntary;
 
-    return Scaffold(
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.operation == AuthOperation.updateEmail,
+      listener: (context, state) {
+        if (state.status == AuthStatus.success) {
+          if (_wasVoluntary) {
+            Navigator.of(context).pop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Email pemulihan berhasil disimpan.')),
+            );
+          } else {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const MainShell()),
+            );
+          }
+        } else if (state.status == AuthStatus.failure &&
+            state.error != null) {
+          _showError(state.error!);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
         children: [
@@ -155,18 +161,21 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
                       onSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: auth.loading ? null : _submit,
-                      child: auth.loading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Simpan Email'),
+                    BlocSelector<AuthBloc, AuthState, bool>(
+                      selector: (state) => state.loading,
+                      builder: (context, loading) => ElevatedButton(
+                        onPressed: loading ? null : _submit,
+                        child: loading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Simpan Email'),
+                      ),
                     ),
                   ],
                 ),
@@ -174,6 +183,7 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

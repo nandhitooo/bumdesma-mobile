@@ -1,12 +1,13 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/leave_request.dart';
 import '../../services/leave_service.dart';
-import '../../state/auth_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 
@@ -88,7 +89,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
     }
 
     setState(() => _submitting = true);
-    final nip = context.read<AuthProvider>().user?.nip ?? '';
+    final nip = context.read<AuthBloc>().state.user?.nip ?? '';
 
     try {
       await LeaveService.instance.submit(
@@ -485,8 +486,9 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
   }
 
   Widget _buildHistoryList() {
-    final nip = context.watch<AuthProvider>().user?.nip ?? '';
-    return FutureBuilder<List<LeaveRequest>>(
+    return BlocSelector<AuthBloc, AuthState, String>(
+      selector: (state) => state.user?.nip ?? '',
+      builder: (context, nip) => FutureBuilder<List<LeaveRequest>>(
       future: LeaveService.instance.getMyLeaveRequests(nip),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
@@ -517,6 +519,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
               .toList(),
         );
       },
+      ),
     );
   }
 }

@@ -1,12 +1,14 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/attendance/attendance_bloc.dart';
+import '../../blocs/attendance/attendance_event.dart';
+import '../../blocs/attendance/attendance_state.dart';
+import '../../blocs/auth/auth_bloc.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
-import '../../state/attendance_provider.dart';
-import '../../state/auth_provider.dart';
 import 'result/scan_result_screen.dart';
 
 class ScanCameraScreen extends StatefulWidget {
@@ -71,33 +73,14 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
     await _controller.stop();
 
     if (!mounted) return;
-    final nip = context.read<AuthProvider>().user?.nip ?? '';
+    final nip = context.read<AuthBloc>().state.user?.nip ?? '';
 
-    try {
-      final result = await context.read<AttendanceProvider>().scan(
-        nip: nip,
-        type: widget.scanType,
-        token: code,
-      );
-
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => ScanResultScreen(result: result)),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(_friendlyError(e))));
-      setState(() {
-        _processing = false;
-        _handled = false;
-      });
-      await _controller.start();
-    }
+    context.read<AttendanceBloc>().add(
+      ScanRequested(nip: nip, type: widget.scanType, token: code),
+    );
   }
 
-  String _friendlyError(Object e) {
+  String _friendlyError(Object? e) {
     final msg = e.toString();
     if (msg.contains('LocationPermissionException')) {
       return msg.replaceFirst('LocationPermissionException: ', '');
@@ -109,7 +92,30 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
   Widget build(BuildContext context) {
     final isMasuk = widget.scanType == ScanType.masuk;
 
-    return Scaffold(
+    return BlocListener<AttendanceBloc, AttendanceState>(
+      listenWhen: (previous, current) =>
+          previous.scanStatus == ScanRequestStatus.loading &&
+          current.scanStatus != ScanRequestStatus.loading,
+      listener: (context, state) {
+        if (state.scanStatus == ScanRequestStatus.success &&
+            state.scanResult != null) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => ScanResultScreen(result: state.scanResult!),
+            ),
+          );
+        } else if (state.scanStatus == ScanRequestStatus.failure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(_friendlyError(state.scanError))),
+          );
+          setState(() {
+            _processing = false;
+            _handled = false;
+          });
+          _controller.start();
+        }
+      },
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
@@ -327,6 +333,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
               ),
             ),
         ],
+      ),
       ),
     );
   }

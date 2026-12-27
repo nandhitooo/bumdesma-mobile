@@ -27,7 +27,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 /// Push notification FCM end-to-end:
 ///
-/// 1. [start] dipanggil begitu pegawai berhasil login (AuthProvider.login),
+/// 1. [start] dipanggil begitu pegawai berhasil login (AuthBloc),
 ///    meminta izin notifikasi (Android 13+/iOS), membuat 2 channel Android
 ///    ("piket" & "izin_cuti"), lalu mendaftarkan FCM token ke backend via
 ///    POST /api/push/register ({ nip, token }) agar Admin/Pimpinan yang

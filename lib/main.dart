@@ -1,7 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:provider/provider.dart';
+import 'blocs/attendance/attendance_bloc.dart';
+import 'blocs/auth/auth_bloc.dart';
+import 'blocs/notification/notification_bloc.dart';
+import 'blocs/settings/settings_bloc.dart';
 import 'core/env/env.dart';
 import 'services/fcm_push_service.dart';
 import 'core/theme/app_theme.dart';
@@ -16,10 +20,6 @@ import 'services/http_settings_service.dart';
 import 'services/leave_service.dart';
 import 'services/notification_service.dart';
 import 'services/settings_service.dart';
-import 'state/attendance_provider.dart';
-import 'state/auth_provider.dart';
-import 'state/notification_provider.dart';
-import 'state/settings_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,12 +54,12 @@ class AbsensiBumdesmaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => AttendanceProvider()),
-        ChangeNotifierProvider(create: (_) => NotificationProvider()),
-        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        BlocProvider(create: (_) => AuthBloc()),
+        BlocProvider(create: (_) => AttendanceBloc()),
+        BlocProvider(create: (_) => NotificationBloc()),
+        BlocProvider(create: (_) => SettingsBloc()),
       ],
       child: MaterialApp(
         title: 'BUMDESMA',

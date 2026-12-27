@@ -12,7 +12,7 @@ abstract class NotificationService {
   Future<List<AppNotification>> getNotifications(String nip);
 
   /// Jumlah notifikasi yang belum dibaca — dipakai untuk menampilkan titik
-  /// merah pada ikon lonceng di Dashboard (lihat NotificationProvider).
+  /// merah pada ikon lonceng di Dashboard (lihat NotificationBloc).
   Future<int> unreadCount(String nip);
 
   Future<void> markAllRead(String nip);

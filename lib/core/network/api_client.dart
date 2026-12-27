@@ -40,7 +40,7 @@ class ApiClient {
   /// — kesalahan itu membuat SEMUA request 404, termasuk pendaftaran token
   /// push ke POST /api/push/register sehingga notif bar tidak pernah muncul.
   ///
-  /// Publik supaya pesan error koneksi (mis. AuthProvider) menampilkan URL
+  /// Publik supaya pesan error koneksi (mis. AuthBloc) menampilkan URL
   /// yang benar-benar dicoba, bukan alamat hardcode yang bisa usang.
   String get baseUrl {
     final raw = Env.apiBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');

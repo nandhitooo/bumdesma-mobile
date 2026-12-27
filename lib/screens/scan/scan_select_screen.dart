@@ -1,11 +1,11 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/attendance.dart';
 import '../../models/work_schedule.dart';
 import '../../services/settings_service.dart';
-import '../../state/auth_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 import 'scan_camera_screen.dart';
@@ -30,7 +30,7 @@ class _ScanSelectScreenState extends State<ScanSelectScreen> {
   }
 
   Future<void> _checkEligibility() async {
-    final nip = context.read<AuthProvider>().user?.nip ?? '';
+    final nip = context.read<AuthBloc>().state.user?.nip ?? '';
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 

@@ -1,11 +1,12 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
-import '../../state/auth_provider.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/status_badge.dart';
@@ -38,9 +39,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final nip = context.watch<AuthProvider>().user?.nip ?? '';
-
-    return Scaffold(
+    return BlocSelector<AuthBloc, AuthState, String>(
+      selector: (state) => state.user?.nip ?? '',
+      builder: (context, nip) => Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
@@ -220,6 +221,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

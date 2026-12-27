@@ -1,8 +1,10 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_event.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
-import '../../state/auth_provider.dart';
 import '../../shell/main_shell.dart';
 import '../../widgets/app_header.dart';
 
@@ -34,7 +36,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   void initState() {
     super.initState();
-    final currentEmail = context.read<AuthProvider>().user?.email;
+    final currentEmail = context.read<AuthBloc>().state.user?.email;
     _emailController = TextEditingController(text: currentEmail ?? '');
   }
 
@@ -49,7 +51,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   bool get _emailRequired {
     if (!widget.isVoluntary) return true;
-    return context.read<AuthProvider>().mustAddEmail;
+    return context.read<AuthBloc>().state.mustAddEmail;
   }
 
   Future<void> _submit() async {
@@ -82,28 +84,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       return;
     }
 
-    final auth = context.read<AuthProvider>();
-    final ok = await auth.changePassword(
-      oldPassword: oldPassword,
-      newPassword: newPass,
-      email: email.isEmpty ? null : email,
+    context.read<AuthBloc>().add(
+      ChangePasswordRequested(
+        oldPassword: oldPassword,
+        newPassword: newPass,
+        email: email.isEmpty ? null : email,
+      ),
     );
-    if (!mounted) return;
-
-    if (ok) {
-      if (widget.isVoluntary) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
-        );
-      } else {
-        Navigator.of(
-          context,
-        ).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
-      }
-    } else if (auth.error != null) {
-      _showError(auth.error!);
-    }
   }
 
   void _showError(String msg) {
@@ -112,10 +99,30 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
     final emailRequired = _emailRequired;
 
-    return Scaffold(
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status &&
+          current.operation == AuthOperation.changePassword,
+      listener: (context, state) {
+        if (state.status == AuthStatus.success) {
+          if (widget.isVoluntary) {
+            Navigator.of(context).pop();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
+            );
+          } else {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const MainShell()),
+            );
+          }
+        } else if (state.status == AuthStatus.failure &&
+            state.error != null) {
+          _showError(state.error!);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
         children: [
@@ -270,18 +277,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       onSubmitted: (_) => _submit(),
                     ),
                     const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: auth.loading ? null : _submit,
-                      child: auth.loading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Simpan Perubahan'),
+                    BlocSelector<AuthBloc, AuthState, bool>(
+                      selector: (state) => state.loading,
+                      builder: (context, loading) => ElevatedButton(
+                        onPressed: loading ? null : _submit,
+                        child: loading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Simpan Perubahan'),
+                      ),
                     ),
                   ],
                 ),
@@ -289,6 +299,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
