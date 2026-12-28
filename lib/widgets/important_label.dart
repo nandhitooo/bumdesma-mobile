@@ -11,18 +11,22 @@ class RequiredLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: text),
-          const TextSpan(
-            text: ' *',
-            style: TextStyle(color: AppColors.danger),
-          ),
-        ],
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: text),
+            const TextSpan(
+              text: ' *',
+              style: TextStyle(color: AppColors.danger),
+            ),
+          ],
+        ),
+        maxLines: 1,
+        softWrap: false,
       ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
     );
   }
 }
