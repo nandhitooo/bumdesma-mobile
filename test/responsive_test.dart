@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:absensi_bumdesma/blocs/attendance/attendance_bloc.dart';
 import 'package:absensi_bumdesma/blocs/auth/auth_bloc.dart';
 import 'package:absensi_bumdesma/blocs/auth/auth_state.dart';
+import 'package:absensi_bumdesma/blocs/notification/notification_bloc.dart';
+import 'package:absensi_bumdesma/blocs/settings/settings_bloc.dart';
 import 'package:absensi_bumdesma/core/theme/app_theme.dart';
 import 'package:absensi_bumdesma/models/attendance.dart';
 import 'package:absensi_bumdesma/models/leave_request.dart';
@@ -16,12 +19,14 @@ import 'package:absensi_bumdesma/models/work_schedule.dart';
 import 'package:absensi_bumdesma/screens/login/add_email_screen.dart';
 import 'package:absensi_bumdesma/screens/login/change_password_screen.dart';
 import 'package:absensi_bumdesma/screens/login/forgot_password_screen.dart';
+import 'package:absensi_bumdesma/screens/dashboard/dashboard_screen.dart';
 import 'package:absensi_bumdesma/screens/login/login_screen.dart';
 import 'package:absensi_bumdesma/services/attendance_service.dart';
 import 'package:absensi_bumdesma/services/auth_service.dart';
 import 'package:absensi_bumdesma/services/leave_service.dart';
 import 'package:absensi_bumdesma/services/notification_service.dart';
 import 'package:absensi_bumdesma/services/settings_service.dart';
+import 'package:absensi_bumdesma/shell/main_shell.dart';
 
 class _TestConfig {
   final String name;
@@ -298,6 +303,27 @@ void main() {
     SettingsService.instance = _FakeSettingsService();
   });
 
+  List<BlocProvider<dynamic>> shellProviders(
+    List<BlocBase<dynamic>> created,
+  ) {
+    final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+    final attendanceBloc = AttendanceBloc();
+    final notificationBloc = NotificationBloc();
+    final settingsBloc = SettingsBloc();
+    created.addAll([
+      authBloc,
+      attendanceBloc,
+      notificationBloc,
+      settingsBloc,
+    ]);
+    return [
+      BlocProvider<AuthBloc>.value(value: authBloc),
+      BlocProvider<AttendanceBloc>.value(value: attendanceBloc),
+      BlocProvider<NotificationBloc>.value(value: notificationBloc),
+      BlocProvider<SettingsBloc>.value(value: settingsBloc),
+    ];
+  }
+
   group('Auth screens', () {
     for (final config in _configs) {
       testWidgets('LoginScreen at ${config.name}', (tester) async {
@@ -357,6 +383,56 @@ void main() {
         );
         expect(find.text('Simpan Email'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('Dashboard dan shell', () {
+    for (final config in _configs) {
+      testWidgets('DashboardScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final created = <BlocBase<dynamic>>[];
+        addTearDown(() async {
+          for (final bloc in created) {
+            await bloc.close();
+          }
+        });
+        await tester.pumpWidget(
+          _app(
+            home: const DashboardScreen(),
+            textScale: config.textScale,
+            providers: shellProviders(created),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Status Presensi Hari Ini'), findsOneWidget);
+        expect(find.text('Menu & Aksi Cepat'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+
+      testWidgets('MainShell at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final created = <BlocBase<dynamic>>[];
+        addTearDown(() async {
+          for (final bloc in created) {
+            await bloc.close();
+          }
+        });
+        await tester.pumpWidget(
+          _app(
+            home: const MainShell(),
+            textScale: config.textScale,
+            providers: shellProviders(created),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Beranda'), findsOneWidget);
+        expect(find.text('Profil'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
       });
     }
   });

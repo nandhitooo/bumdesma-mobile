@@ -36,6 +36,7 @@ class SectionCard extends StatelessWidget {
         children: [
           if (title != null) ...[
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (icon != null) ...[
                   Container(
@@ -50,9 +51,17 @@ class SectionCard extends StatelessWidget {
                   const SizedBox(width: AppSpacing.md),
                 ],
                 Expanded(
-                  child: Text(title!, style: AppTextStyles.sectionTitle),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      Text(title!, style: AppTextStyles.sectionTitle),
+                      ?trailing,
+                    ],
+                  ),
                 ),
-                ?trailing,
               ],
             ),
             const SizedBox(height: AppSpacing.md),

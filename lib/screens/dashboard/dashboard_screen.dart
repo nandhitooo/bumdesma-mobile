@@ -15,6 +15,7 @@ import '../../blocs/settings/settings_bloc.dart';
 import '../../blocs/settings/settings_event.dart';
 import '../../blocs/settings/settings_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../widgets/app_header.dart';
 import '../history/history_screen.dart';
 import '../leave/leave_form_screen.dart';
@@ -104,17 +105,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xl),
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: ResponsiveContent(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
             Center(
               child: Container(
                 width: 40,
@@ -185,15 +191,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Verifikasi Absen',
               'Scan QR Code Resmi di Kantor',
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Tutup'),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Tutup'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -294,9 +304,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  BlocBuilder<SettingsBloc, SettingsState>(
+              sliver: SliverToBoxAdapter(
+                child: ResponsiveContent(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      BlocBuilder<SettingsBloc, SettingsState>(
                     builder: (context, settings) {
                       return Column(
                         mainAxisSize: MainAxisSize.min,
@@ -319,77 +332,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.grid_view_rounded,
-                        size: 18,
-                        color: AppColors.primary,
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.grid_view_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Menu & Aksi Cepat',
+                              style: AppTextStyles.sectionTitle,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Menu & Aksi Cepat',
-                        style: AppTextStyles.sectionTitle,
+                      const SizedBox(height: 14),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: QuickActionTile(
+                                icon: Icons.qr_code_scanner_rounded,
+                                label: 'Scan Absen',
+                                subtitle: 'Masuk / Pulang',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ScanSelectScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: QuickActionTile(
+                                icon: Icons.event_note_rounded,
+                                label: 'Izin & Cuti',
+                                subtitle: 'Ajukan Form',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LeaveFormScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: QuickActionTile(
+                                icon: Icons.history_rounded,
+                                label: 'Riwayat',
+                                subtitle: 'Rekap Kehadiran',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const HistoryScreen(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: QuickActionTile(
+                                icon: Icons.business_rounded,
+                                label: 'Info Kantor',
+                                subtitle: 'Jadwal & Lokasi',
+                                onTap: _showOfficeInfo,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: QuickActionTile(
-                          icon: Icons.qr_code_scanner_rounded,
-                          label: 'Scan Absen',
-                          subtitle: 'Masuk / Pulang',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const ScanSelectScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: QuickActionTile(
-                          icon: Icons.event_note_rounded,
-                          label: 'Izin & Cuti',
-                          subtitle: 'Ajukan Form',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const LeaveFormScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: QuickActionTile(
-                          icon: Icons.history_rounded,
-                          label: 'Riwayat',
-                          subtitle: 'Rekap Kehadiran',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const HistoryScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: QuickActionTile(
-                          icon: Icons.business_rounded,
-                          label: 'Info Kantor',
-                          subtitle: 'Jadwal & Lokasi',
-                          onTap: _showOfficeInfo,
-                        ),
-                      ),
-                    ],
-                  ),
-                ]),
+                ),
               ),
             ),
           ],
@@ -431,12 +454,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             color: Colors.white.withValues(alpha: 0.85),
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            '${_greeting()},',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
+                          Flexible(
+                            child: Text(
+                              '${_greeting()},',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                              ),
                             ),
                           ),
                         ],
@@ -444,7 +469,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 2),
                       Text(
                         nama.isEmpty ? 'Pegawai' : nama,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,

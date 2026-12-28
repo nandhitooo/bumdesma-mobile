@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
+import '../core/utils/responsive.dart';
 
 /// Flat header used by every screen: solid primary surface, left-aligned
 /// title, square bottom edge, no decoration.
@@ -30,11 +31,12 @@ class AppHeader extends StatelessWidget {
       color: AppColors.primary,
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: ResponsiveContent(
+          child: Padding(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               if (hasTitle)
                 Row(
                   children: [
@@ -62,11 +64,12 @@ class AppHeader extends StatelessWidget {
                     ...?actions,
                   ],
                 ),
-              if (bottom != null) ...[
-                if (hasTitle) const SizedBox(height: AppSpacing.lg),
-                bottom!,
+                if (bottom != null) ...[
+                  if (hasTitle) const SizedBox(height: AppSpacing.lg),
+                  bottom!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

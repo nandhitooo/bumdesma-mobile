@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../models/attendance.dart';
 import '../../../models/work_schedule.dart';
 import '../../../widgets/section_card.dart';
@@ -86,38 +87,52 @@ class AttendanceSummaryCard extends StatelessWidget {
                 ),
               ),
             ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _AttendanceItemCard(
-              title: 'Absen Masuk',
-              time: _fmtTime(record?.jamMasuk),
-              isActive: hasMasuk,
-              icon: Icons.login_rounded,
-              statusWidget: record?.statusMasuk != null
-                  ? StatusBadge(status: record!.statusMasuk!, compact: true)
-                  : _notCheckedIn(),
-              detailText: record?.statusMasuk == AttendanceStatus.terlambat
-                  ? 'Terlambat ${record?.terlambatMenit ?? ''}m'
-                  : (hasMasuk ? 'Tepat Waktu' : jadwalMasukText),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: _AttendanceItemCard(
-              title: 'Absen Pulang',
-              time: _fmtTime(record?.jamPulang),
-              isActive: hasPulang,
-              icon: Icons.logout_rounded,
-              statusWidget: record?.statusPulang != null
-                  ? StatusBadge(status: record!.statusPulang!, compact: true)
-                  : _notCheckedIn(),
-              detailText: record?.lemburMenit != null && record!.lemburMenit! > 0
-                  ? 'Lembur ${record!.lemburMenit}m'
-                  : (hasPulang ? 'Selesai Kerja' : jadwalPulangText),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = hasLargeText(context) || constraints.maxWidth < 260;
+          final masukCard = _AttendanceItemCard(
+            title: 'Absen Masuk',
+            time: _fmtTime(record?.jamMasuk),
+            isActive: hasMasuk,
+            icon: Icons.login_rounded,
+            statusWidget: record?.statusMasuk != null
+                ? StatusBadge(status: record!.statusMasuk!, compact: true)
+                : _notCheckedIn(),
+            detailText: record?.statusMasuk == AttendanceStatus.terlambat
+                ? 'Terlambat ${record?.terlambatMenit ?? ''}m'
+                : (hasMasuk ? 'Tepat Waktu' : jadwalMasukText),
+          );
+          final pulangCard = _AttendanceItemCard(
+            title: 'Absen Pulang',
+            time: _fmtTime(record?.jamPulang),
+            isActive: hasPulang,
+            icon: Icons.logout_rounded,
+            statusWidget: record?.statusPulang != null
+                ? StatusBadge(status: record!.statusPulang!, compact: true)
+                : _notCheckedIn(),
+            detailText:
+                record?.lemburMenit != null && record!.lemburMenit! > 0
+                ? 'Lembur ${record!.lemburMenit}m'
+                : (hasPulang ? 'Selesai Kerja' : jadwalPulangText),
+          );
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                masukCard,
+                const SizedBox(height: AppSpacing.md),
+                pulangCard,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: masukCard),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(child: pulangCard),
+            ],
+          );
+        },
       ),
     );
   }
