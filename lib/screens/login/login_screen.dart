@@ -5,6 +5,7 @@ import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../widgets/important_label.dart';
 import '../login/add_email_screen.dart';
 import '../login/change_password_screen.dart';
@@ -84,19 +85,18 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
 
           SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight:
-                      MediaQuery.of(context).size.height -
-                      MediaQuery.of(context).padding.top -
-                      MediaQuery.of(context).padding.bottom,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: ResponsiveContent(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                     const SizedBox(height: 28),
                     // Logo with glowing ring
                     Center(
@@ -283,7 +283,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Text('Masuk Sekarang'),
+                                        Flexible(
+                                          child: Text(
+                                            'Masuk Sekarang',
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
                                         SizedBox(width: AppSpacing.sm),
                                         Icon(
                                           Icons.arrow_forward_rounded,
@@ -309,6 +314,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                   ],
+                    ),
+                  ),
                 ),
               ),
             ),

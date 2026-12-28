@@ -5,6 +5,7 @@ import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../shell/main_shell.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/important_label.dart';
@@ -144,7 +145,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Container(
+              child: ResponsiveContent(
+                child: Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -296,6 +298,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ),

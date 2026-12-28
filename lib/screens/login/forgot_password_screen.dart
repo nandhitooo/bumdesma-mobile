@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/important_label.dart';
@@ -124,7 +125,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Container(
+              child: ResponsiveContent(
+                child: Container(
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -136,29 +138,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Step Indicator Pill
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.round,
-                            ),
-                          ),
-                          child: Text(
-                            'Langkah $_step dari 2',
-                            style: const TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.round,
                           ),
                         ),
-                      ],
+                        child: Text(
+                          'Langkah $_step dari 2',
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -185,6 +186,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     const SizedBox(height: 22),
                     if (_step == 1) ..._buildStepOne() else ..._buildStepTwo(),
                   ],
+                ),
                 ),
               ),
             ),
@@ -240,9 +242,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               color: AppColors.primary,
             ),
             const SizedBox(width: 8),
-            Text(
-              'NIP: ${_nipController.text.trim()}',
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            Expanded(
+              child: Text(
+                'NIP: ${_nipController.text.trim()}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
             ),
           ],
         ),

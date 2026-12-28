@@ -50,8 +50,9 @@ class _SplashScreenState extends State<SplashScreen> {
       listener: (context, state) => _goTo(state),
       child: Scaffold(
         backgroundColor: AppColors.primary,
-        body: Center(
-          child: Column(
+        body: SafeArea(
+          child: Center(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -96,6 +97,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
