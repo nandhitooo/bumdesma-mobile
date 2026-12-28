@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../blocs/attendance/attendance_bloc.dart';
 import '../../blocs/attendance/attendance_event.dart';
@@ -20,13 +21,17 @@ class ScanCameraScreen extends StatefulWidget {
 }
 
 class _ScanCameraScreenState extends State<ScanCameraScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController(
+    autoStart: false,
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _handled = false;
   bool _processing = false;
   bool _torchOn = false;
+  bool _requestingPermissions = false;
+  bool _leftApp = false;
+  _PermissionIssue? _permissionIssue;
 
   late AnimationController _animController;
   late Animation<double> _animation;
@@ -34,10 +39,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
   @override
   void initState() {
     super.initState();
-    // Prefetch GPS: akuisisi dimulai sejak layar ini dibuka, paralel dengan
-    // kamera. Saat QR selesai dipindai posisi biasanya sudah siap, sehingga
-    // scan() tidak lagi menunggu fix GPS (sumber latensi terbesar absensi).
-    AttendanceService.instance.warmUpLocation();
+    WidgetsBinding.instance.addObserver(this);
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2000),
@@ -45,13 +47,112 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
     _animation = Tween<double>(begin: 0.1, end: 0.9).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
     );
+    // Minta izin lokasi lalu kamera secara berurutan supaya dialog Android
+    // tidak saling menimpa, baru kamera dijalankan manual.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _preparePermissionsAndStart();
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _animController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _leftApp = true;
+      return;
+    }
+    if (state != AppLifecycleState.resumed) return;
+    final leftApp = _leftApp;
+    _leftApp = false;
+    if (leftApp && _permissionIssue != null && !_requestingPermissions) {
+      _preparePermissionsAndStart();
+    }
+  }
+
+  Future<void> _preparePermissionsAndStart() async {
+    if (_requestingPermissions) return;
+    _requestingPermissions = true;
+    try {
+      final locationStatus = await Permission.locationWhenInUse.request();
+      if (!mounted) return;
+      if (!locationStatus.isGranted) {
+        setState(() {
+          _permissionIssue = _permissionIssueFor(
+            locationStatus,
+            icon: Icons.location_off_rounded,
+            title: 'Izin Lokasi Dibutuhkan',
+            message:
+                'Absensi membutuhkan izin lokasi untuk memvalidasi posisi Anda di area kantor.',
+          );
+        });
+        return;
+      }
+
+      final cameraStatus = await Permission.camera.request();
+      if (!mounted) return;
+      if (!cameraStatus.isGranted) {
+        setState(() {
+          _permissionIssue = _permissionIssueFor(
+            cameraStatus,
+            icon: Icons.no_photography_outlined,
+            title: 'Izin Kamera Dibutuhkan',
+            message:
+                'Pemindaian QR Code membutuhkan izin kamera untuk melanjutkan absensi.',
+          );
+        });
+        return;
+      }
+
+      if (_permissionIssue != null) {
+        setState(() => _permissionIssue = null);
+      }
+
+      // Prefetch GPS mulai setelah kedua izin selesai, paralel dengan kamera.
+      AttendanceService.instance.warmUpLocation();
+
+      try {
+        await _controller.start();
+      } on MobileScannerException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _permissionIssue = _PermissionIssue(
+            icon: Icons.error_outline_rounded,
+            title: 'Kamera Tidak Dapat Dibuka',
+            message: e.errorDetails?.message ??
+                'Pastikan izin kamera diberikan, lalu coba lagi.',
+            canRetry: true,
+          );
+        });
+      }
+    } finally {
+      _requestingPermissions = false;
+    }
+  }
+
+  _PermissionIssue _permissionIssueFor(
+    PermissionStatus status, {
+    required IconData icon,
+    required String title,
+    required String message,
+  }) {
+    final permanentlyDenied =
+        status.isPermanentlyDenied || status.isRestricted;
+    return _PermissionIssue(
+      icon: icon,
+      title: title,
+      message: permanentlyDenied
+          ? '$message Buka pengaturan aplikasi untuk mengizinkan akses.'
+          : message,
+      canRetry: !permanentlyDenied,
+    );
   }
 
   Future<void> _toggleTorch() async {
@@ -332,8 +433,82 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
                 ),
               ),
             ),
+
+          // Permission prompt
+          if (_permissionIssue != null)
+            Positioned.fill(
+              child: _permissionOverlay(_permissionIssue!),
+            ),
         ],
       ),
+      ),
+    );
+  }
+
+  Widget _permissionOverlay(_PermissionIssue issue) {
+    return Container(
+      color: Colors.black,
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Container(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerSurface,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                    ),
+                    child: Icon(
+                      issue.icon,
+                      color: AppColors.danger,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    issue.title,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.sectionTitle,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    issue.message,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  ElevatedButton.icon(
+                    onPressed: () => openAppSettings(),
+                    icon: const Icon(Icons.settings_rounded, size: 18),
+                    label: const Text('Buka Pengaturan Aplikasi'),
+                  ),
+                  if (issue.canRetry) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: _preparePermissionsAndStart,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Kembali'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -404,6 +579,20 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
       decoration: BoxDecoration(borderRadius: borderRadius, border: border),
     );
   }
+}
+
+class _PermissionIssue {
+  final IconData icon;
+  final String title;
+  final String message;
+  final bool canRetry;
+
+  const _PermissionIssue({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.canRetry,
+  });
 }
 
 extension _FirstOrNull<T> on List<T> {
