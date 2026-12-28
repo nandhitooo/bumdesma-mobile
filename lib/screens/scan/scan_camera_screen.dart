@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -8,6 +10,7 @@ import '../../blocs/attendance/attendance_event.dart';
 import '../../blocs/attendance/attendance_state.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
 import 'result/scan_result_screen.dart';
@@ -233,174 +236,245 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
                     horizontal: 16,
                     vertical: 10,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _cameraButton(
-                        icon: Icons.arrow_back_rounded,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white24, width: 1),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: isMasuk
-                                    ? AppColors.success
-                                    : AppColors.warning,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isMasuk
-                                  ? 'Scan Absen Masuk'
-                                  : 'Scan Absen Pulang',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          _cameraButton(
-                            icon: _torchOn
-                                ? Icons.flash_on_rounded
-                                : Icons.flash_off_rounded,
-                            color: _torchOn ? Colors.amber : Colors.white,
-                            onTap: _toggleTorch,
+                  child: ResponsiveContent(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact =
+                            hasLargeText(context) ||
+                            constraints.maxWidth < 300;
+                        final titlePill = Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
                           ),
-                          const SizedBox(width: 8),
-                          _cameraButton(
-                            icon: Icons.cameraswitch_rounded,
-                            onTap: _switchCamera,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                const Spacer(),
-
-                // Center Target Box
-                Center(
-                  child: Container(
-                    width: 270,
-                    height: 270,
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.3),
-                        width: 1.5,
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Stack(
-                      children: [
-                        // Animated Scanning Laser Bar
-                        AnimatedBuilder(
-                          animation: _animation,
-                          builder: (context, _) {
-                            return Align(
-                              alignment: Alignment(
-                                0,
-                                (_animation.value * 2) - 1,
-                              ),
-                              child: Container(
-                                width: 250,
-                                height: 3,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        // Corner borders
-                        Positioned(top: 0, left: 0, child: _corner(0)),
-                        Positioned(top: 0, right: 0, child: _corner(1)),
-                        Positioned(bottom: 0, right: 0, child: _corner(2)),
-                        Positioned(bottom: 0, left: 0, child: _corner(3)),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const Spacer(),
-
-                // Bottom Instruction Card
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.75),
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: Border.all(color: Colors.white24, width: 1),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color:
-                                (isMasuk
-                                        ? AppColors.success
-                                        : AppColors.warning)
-                                    .withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
+                            color: Colors.black.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white24,
+                              width: 1,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.qr_code_scanner_rounded,
-                            color: isMasuk ? Colors.white : AppColors.warning,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'Arahkan kamera ke QR Code',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: isMasuk
+                                      ? AppColors.success
+                                      : AppColors.warning,
+                                  shape: BoxShape.circle,
                                 ),
                               ),
-                              SizedBox(height: 2),
-                              Text(
-                                'GPS akan divalidasi secara otomatis',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  isMasuk
+                                      ? 'Scan Absen Masuk'
+                                      : 'Scan Absen Pulang',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
+                        );
+                        final backButton = _cameraButton(
+                          icon: Icons.arrow_back_rounded,
+                          onTap: () => Navigator.of(context).pop(),
+                        );
+                        final tools = Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _cameraButton(
+                              icon: _torchOn
+                                  ? Icons.flash_on_rounded
+                                  : Icons.flash_off_rounded,
+                              color: _torchOn ? Colors.amber : Colors.white,
+                              onTap: _toggleTorch,
+                            ),
+                            const SizedBox(width: 8),
+                            _cameraButton(
+                              icon: Icons.cameraswitch_rounded,
+                              onTap: _switchCamera,
+                            ),
+                          ],
+                        );
+                        if (compact) {
+                          return Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [backButton, tools],
+                              ),
+                              const SizedBox(height: 8),
+                              Center(child: titlePill),
+                            ],
+                          );
+                        }
+                        return Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            backButton,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: titlePill,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            tools,
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                // Center Target Box
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final boxSize = math.min(
+                        270.0,
+                        math.min(
+                          constraints.maxWidth * 0.78,
+                          constraints.maxHeight * 0.92,
                         ),
-                      ],
+                      );
+                      final cornerSize = (boxSize * 0.1).clamp(14.0, 26.0);
+                      final laserWidth = math.max(40.0, boxSize - 20);
+                      return Center(
+                        child: Container(
+                          width: boxSize,
+                          height: boxSize,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Stack(
+                            children: [
+                              // Animated Scanning Laser Bar
+                              AnimatedBuilder(
+                                animation: _animation,
+                                builder: (context, _) {
+                                  return Align(
+                                    alignment: Alignment(
+                                      0,
+                                      (_animation.value * 2) - 1,
+                                    ),
+                                    child: Container(
+                                      width: laserWidth,
+                                      height: 3,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              // Corner borders
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                child: _corner(0, cornerSize),
+                              ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: _corner(1, cornerSize),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: _corner(2, cornerSize),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                child: _corner(3, cornerSize),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Bottom Instruction Card
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                  child: ResponsiveContent(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        border: Border.all(color: Colors.white24, width: 1),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color:
+                                  (isMasuk
+                                          ? AppColors.success
+                                          : AppColors.warning)
+                                      .withValues(alpha: 0.2),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: isMasuk
+                                  ? Colors.white
+                                  : AppColors.warning,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Arahkan kamera ke QR Code',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'GPS akan divalidasi secara otomatis',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -413,23 +487,27 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
             Container(
               color: Colors.black.withValues(alpha: 0.75),
               child: const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 3,
-                    ),
-                    SizedBox(height: 18),
-                    Text(
-                      'Memvalidasi Presensi & Lokasi GPS...',
-                      style: TextStyle(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(
                         color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        strokeWidth: 3,
                       ),
-                    ),
-                  ],
+                      SizedBox(height: 18),
+                      Text(
+                        'Memvalidasi Presensi & Lokasi GPS...',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -452,8 +530,9 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.xl),
+            child: ResponsiveContent(
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.xl),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -487,10 +566,21 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
                     style: AppTextStyles.caption,
                   ),
                   const SizedBox(height: AppSpacing.xl),
-                  ElevatedButton.icon(
+                  ElevatedButton(
                     onPressed: () => openAppSettings(),
-                    icon: const Icon(Icons.settings_rounded, size: 18),
-                    label: const Text('Buka Pengaturan Aplikasi'),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.settings_rounded, size: 18),
+                        SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Buka Pengaturan Aplikasi',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   if (issue.canRetry) ...[
                     const SizedBox(height: AppSpacing.sm),
@@ -505,6 +595,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
                     child: const Text('Kembali'),
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -534,10 +625,9 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
     );
   }
 
-  Widget _corner(int quadrant) {
-    const size = 26.0;
-    const thickness = 4.0;
-    const radius = Radius.circular(16);
+  Widget _corner(int quadrant, double size) {
+    final thickness = (size / 6.5).clamp(3.0, 4.0);
+    final radius = Radius.circular(size * 0.62);
     const borderColor = Colors.white;
 
     BorderRadius borderRadius;
@@ -545,29 +635,29 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
 
     switch (quadrant) {
       case 0:
-        borderRadius = const BorderRadius.only(topLeft: radius);
-        border = const Border(
+        borderRadius = BorderRadius.only(topLeft: radius);
+        border = Border(
           top: BorderSide(color: borderColor, width: thickness),
           left: BorderSide(color: borderColor, width: thickness),
         );
         break;
       case 1:
-        borderRadius = const BorderRadius.only(topRight: radius);
-        border = const Border(
+        borderRadius = BorderRadius.only(topRight: radius);
+        border = Border(
           top: BorderSide(color: borderColor, width: thickness),
           right: BorderSide(color: borderColor, width: thickness),
         );
         break;
       case 2:
-        borderRadius = const BorderRadius.only(bottomRight: radius);
-        border = const Border(
+        borderRadius = BorderRadius.only(bottomRight: radius);
+        border = Border(
           bottom: BorderSide(color: borderColor, width: thickness),
           right: BorderSide(color: borderColor, width: thickness),
         );
         break;
       default:
-        borderRadius = const BorderRadius.only(bottomLeft: radius);
-        border = const Border(
+        borderRadius = BorderRadius.only(bottomLeft: radius);
+        border = Border(
           bottom: BorderSide(color: borderColor, width: thickness),
           left: BorderSide(color: borderColor, width: thickness),
         );

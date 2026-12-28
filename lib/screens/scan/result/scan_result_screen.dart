@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../models/attendance.dart';
 import '../../../shell/main_shell.dart';
 import '../../../widgets/status_badge.dart';
@@ -76,9 +77,10 @@ class ScanResultScreen extends StatelessWidget {
                   horizontal: 24,
                   vertical: 20,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                child: ResponsiveContent(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                     // Main Card
                     Container(
                       width: double.infinity,
@@ -151,12 +153,15 @@ class ScanResultScreen extends StatelessWidget {
                                       color: AppColors.textSecondary,
                                     ),
                                     SizedBox(width: 6),
-                                    Text(
-                                      'Hati-hati di perjalanan pulang ya!',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                    Flexible(
+                                      child: Text(
+                                        'Hati-hati di perjalanan pulang ya!',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -221,7 +226,8 @@ class ScanResultScreen extends StatelessWidget {
                         child: const Text('Kembali ke Beranda'),
                       ),
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -278,16 +284,20 @@ class ScanResultScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Status Validasi',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                const Expanded(
+                  child: Text(
+                    'Status Validasi',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-                StatusBadge(status: result.status, compact: true),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: StatusBadge(status: result.status, compact: true),
+                ),
               ],
             ),
           ),
@@ -309,27 +319,51 @@ class ScanResultScreen extends StatelessWidget {
     bool isFirst = false,
     Color? valueColor,
   }) {
+    final labelWidget = Text(
+      label,
+      style: const TextStyle(
+        fontSize: 12,
+        color: AppColors.textSecondary,
+      ),
+    );
+    final valueWidget = Text(
+      value,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: valueColor ?? AppColors.textPrimary,
+      ),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(14, isFirst ? 12 : 10, 14, 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: valueColor ?? AppColors.textPrimary,
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked =
+              hasLargeText(context) || constraints.maxWidth < 230;
+          if (stacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                labelWidget,
+                const SizedBox(height: 2),
+                valueWidget,
+              ],
+            );
+          }
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: labelWidget),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: valueWidget,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

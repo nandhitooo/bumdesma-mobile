@@ -23,6 +23,8 @@ import 'package:absensi_bumdesma/screens/dashboard/dashboard_screen.dart';
 import 'package:absensi_bumdesma/screens/history/history_screen.dart';
 import 'package:absensi_bumdesma/screens/leave/leave_form_screen.dart';
 import 'package:absensi_bumdesma/screens/login/login_screen.dart';
+import 'package:absensi_bumdesma/screens/scan/result/scan_result_screen.dart';
+import 'package:absensi_bumdesma/screens/scan/scan_select_screen.dart';
 import 'package:absensi_bumdesma/services/attendance_service.dart';
 import 'package:absensi_bumdesma/services/auth_service.dart';
 import 'package:absensi_bumdesma/services/leave_service.dart';
@@ -438,6 +440,68 @@ void main() {
           await tester.pump();
         }
         expect(find.text('Piket Sabtu'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('Scan', () {
+    for (final config in _configs) {
+      testWidgets('ScanSelectScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+        addTearDown(authBloc.close);
+        await tester.pumpWidget(
+          _app(
+            home: const ScanSelectScreen(),
+            textScale: config.textScale,
+            providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Scan QR Presensi'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('ScanResultScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        await tester.pumpWidget(
+          _app(
+            home: ScanResultScreen(
+              result: ScanResult(
+                success: true,
+                requestedType: ScanType.pulang,
+                status: AttendanceStatus.lembur,
+                timestamp: DateTime(2026, 12, 28, 16, 10),
+                lemburMenit: 10,
+                message: 'Presensi pulang berhasil.',
+              ),
+            ),
+            textScale: config.textScale,
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Kembali ke Beranda'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          _app(
+            home: ScanResultScreen(
+              result: ScanResult(
+                success: false,
+                requestedType: ScanType.masuk,
+                status: AttendanceStatus.ditolakGeofence,
+                timestamp: DateTime(2026, 12, 28, 8, 5),
+                message:
+                    'Anda berada di luar radius kantor. Dekatkan diri ke area kantor lalu coba lagi.',
+              ),
+            ),
+            textScale: config.textScale,
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Presensi Ditolak'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
