@@ -23,6 +23,8 @@ import 'package:absensi_bumdesma/screens/dashboard/dashboard_screen.dart';
 import 'package:absensi_bumdesma/screens/history/history_screen.dart';
 import 'package:absensi_bumdesma/screens/leave/leave_form_screen.dart';
 import 'package:absensi_bumdesma/screens/login/login_screen.dart';
+import 'package:absensi_bumdesma/screens/notification/notification_panel.dart';
+import 'package:absensi_bumdesma/screens/profile/profile_screen.dart';
 import 'package:absensi_bumdesma/screens/scan/result/scan_result_screen.dart';
 import 'package:absensi_bumdesma/screens/scan/scan_select_screen.dart';
 import 'package:absensi_bumdesma/services/attendance_service.dart';
@@ -44,6 +46,7 @@ const _configs = [
   _TestConfig('320x568 font 1.3', Size(320, 568), 1.3),
   _TestConfig('360x640 font 1.3', Size(360, 640), 1.3),
   _TestConfig('412x915 font 1.0', Size(412, 915), 1.0),
+  _TestConfig('568x320 landscape font 1.3', Size(568, 320), 1.3),
   _TestConfig('800x1280 tablet', Size(800, 1280), 1.0),
 ];
 
@@ -222,6 +225,35 @@ class _FakeNotificationService implements NotificationService {
 
   @override
   Future<void> markAllRead(String nip) async {}
+}
+
+class _EmptyNotificationService implements NotificationService {
+  @override
+  Future<List<AppNotification>> getNotifications(String nip) async => [];
+
+  @override
+  Future<int> unreadCount(String nip) async => 0;
+
+  @override
+  Future<void> markAllRead(String nip) async {}
+}
+
+class _NotificationHost extends StatelessWidget {
+  const _NotificationHost();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => showNotificationPanel(context, _testUser.nip),
+            child: const Text('Buka Notifikasi'),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _FakeSettingsService implements SettingsService {
@@ -443,6 +475,69 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  });
+
+  group('Profil dan notifikasi', () {
+    for (final config in _configs) {
+      testWidgets('ProfileScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+        addTearDown(authBloc.close);
+        await tester.pumpWidget(
+          _app(
+            home: const ProfileScreen(),
+            textScale: config.textScale,
+            providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Profil Pegawai'), findsOneWidget);
+        expect(find.text('Keluar dari Akun'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final about = find.text('Tentang Aplikasi');
+        await tester.ensureVisible(about);
+        await tester.pump();
+        await tester.tap(about);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Aplikasi Presensi Pegawai v1.0.0'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('NotificationPanel at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        await tester.pumpWidget(
+          _app(
+            home: const _NotificationHost(),
+            textScale: config.textScale,
+          ),
+        );
+        await tester.pump();
+        await tester.tap(find.text('Buka Notifikasi'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.text('Notifikasi & Informasi'), findsOneWidget);
+        expect(find.text('Jadwal Piket Sabtu'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('NotificationPanel empty at 320x568 font 1.3', (
+      tester,
+    ) async {
+      NotificationService.instance = _EmptyNotificationService();
+      await _setSurface(tester, const Size(320, 568));
+      await tester.pumpWidget(
+        _app(home: const _NotificationHost(), textScale: 1.3),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Buka Notifikasi'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('Belum Ada Notifikasi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Scan', () {

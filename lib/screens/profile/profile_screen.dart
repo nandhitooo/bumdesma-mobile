@@ -6,6 +6,7 @@ import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 import '../login/add_email_screen.dart';
@@ -26,9 +27,11 @@ class ProfileScreen extends StatelessWidget {
           children: [
             Icon(Icons.logout_rounded, color: AppColors.danger, size: 22),
             SizedBox(width: 10),
-            Text(
-              'Keluar Akun?',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            Flexible(
+              child: Text(
+                'Keluar Akun?',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
@@ -68,16 +71,21 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xxl),
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: ResponsiveContent(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
             Container(
               width: 40,
               height: 4,
@@ -124,15 +132,19 @@ class ProfileScreen extends StatelessWidget {
                 height: 1.4,
               ),
             ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Tutup'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -178,7 +190,7 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         Text(
                           user?.nama ?? 'Nama Pegawai',
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
@@ -188,7 +200,10 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -216,23 +231,27 @@ class ProfileScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            const Text(
-                              'Aktif',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Text(
+                                  'Aktif',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -245,8 +264,11 @@ class ProfileScreen extends StatelessWidget {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
+            sliver: SliverToBoxAdapter(
+              child: ResponsiveContent(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                 SectionCard(
                   title: 'Informasi Kepegawaian',
                   icon: Icons.badge_outlined,
@@ -366,12 +388,15 @@ class ProfileScreen extends StatelessWidget {
                               color: AppColors.danger,
                             ),
                             SizedBox(width: 8),
-                            Text(
-                              'Keluar dari Akun',
-                              style: TextStyle(
-                                color: AppColors.danger,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                            Flexible(
+                              child: Text(
+                                'Keluar dari Akun',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.danger,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -380,7 +405,9 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              ]),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

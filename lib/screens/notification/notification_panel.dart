@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../models/notification_item.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/section_card.dart';
@@ -48,8 +49,11 @@ class _NotificationSheetState extends State<_NotificationSheet> {
               top: Radius.circular(AppRadius.xl),
             ),
           ),
-          child: Column(
-            children: [
+          child: SafeArea(
+            top: false,
+            child: ResponsiveContent(
+              child: Column(
+                children: [
               const SizedBox(height: 12),
               Container(
                 width: 44,
@@ -76,9 +80,11 @@ class _NotificationSheetState extends State<_NotificationSheet> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Text(
-                      'Notifikasi & Informasi',
-                      style: AppTextStyles.sectionTitle,
+                    const Expanded(
+                      child: Text(
+                        'Notifikasi & Informasi',
+                        style: AppTextStyles.sectionTitle,
+                      ),
                     ),
                   ],
                 ),
@@ -97,11 +103,28 @@ class _NotificationSheetState extends State<_NotificationSheet> {
                     }
                     final items = snapshot.data!;
                     if (items.isEmpty) {
-                      return const EmptyState(
-                        icon: Icons.notifications_none_rounded,
-                        title: 'Belum Ada Notifikasi',
-                        message:
-                            'Pemberitahuan jadwal piket dan status cuti akan muncul di sini.',
+                      return LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                              controller: scrollController,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight,
+                                ),
+                                child: const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    EmptyState(
+                                      icon: Icons.notifications_none_rounded,
+                                      title: 'Belum Ada Notifikasi',
+                                      message:
+                                          'Pemberitahuan jadwal piket dan status cuti akan muncul di sini.',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                       );
                     }
                     return ListView.builder(
@@ -116,7 +139,9 @@ class _NotificationSheetState extends State<_NotificationSheet> {
                   },
                 ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -197,15 +222,17 @@ class _NotificationTile extends StatelessWidget {
                       color: AppColors.textMuted,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      DateFormat(
-                        'd MMM yyyy, HH:mm',
-                        'id_ID',
-                      ).format(item.createdAt),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w400,
+                    Flexible(
+                      child: Text(
+                        DateFormat(
+                          'd MMM yyyy, HH:mm',
+                          'id_ID',
+                        ).format(item.createdAt),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
                     ),
                   ],
