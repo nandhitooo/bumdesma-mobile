@@ -2,29 +2,42 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 
-/// Badge kecil "Important" untuk menandai field wajib pada formulir.
-class ImportantLabel extends StatelessWidget {
-  const ImportantLabel({super.key});
+/// Label field wajib untuk [InputDecoration.label]: teks label diikuti
+/// tanda "*" merah.
+class RequiredLabel extends StatelessWidget {
+  final String text;
+
+  const RequiredLabel(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: text),
+          const TextSpan(
+            text: ' *',
+            style: TextStyle(color: AppColors.danger),
+          ),
+        ],
       ),
-      decoration: BoxDecoration(
-        color: AppColors.warningSurface,
-        borderRadius: BorderRadius.circular(AppRadius.round),
-        border: Border.all(color: AppColors.warningBorder),
-      ),
-      child: const Text(
-        'Important',
-        style: TextStyle(
-          color: AppColors.warning,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// Tanda "*" merah untuk label field wajib di luar [InputDecoration].
+class RequiredAsterisk extends StatelessWidget {
+  const RequiredAsterisk({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text(
+      '*',
+      style: TextStyle(
+        color: AppColors.danger,
+        fontWeight: FontWeight.w600,
       ),
     );
   }

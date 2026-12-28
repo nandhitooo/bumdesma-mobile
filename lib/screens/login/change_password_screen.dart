@@ -195,28 +195,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         controller: _oldPasswordController,
                         obscureText: _obscureOld,
                         decoration: InputDecoration(
-                          labelText: 'Kata Sandi Saat Ini',
+                          label: const RequiredLabel('Kata Sandi Saat Ini'),
                           prefixIcon: const Icon(
                             Icons.lock_person_outlined,
                             color: AppColors.primary,
                           ),
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const ImportantLabel(),
-                              const SizedBox(width: 4),
-                              IconButton(
-                                icon: Icon(
-                                  _obscureOld
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                  color: AppColors.textSecondary,
-                                ),
-                                onPressed: () => setState(
-                                  () => _obscureOld = !_obscureOld,
-                                ),
-                              ),
-                            ],
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscureOld
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppColors.textSecondary,
+                            ),
+                            onPressed: () => setState(
+                              () => _obscureOld = !_obscureOld,
+                            ),
                           ),
                         ),
                       ),
@@ -226,27 +219,20 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _newPasswordController,
                       obscureText: _obscureNew,
                       decoration: InputDecoration(
-                        labelText: 'Kata Sandi Baru (Min. 8 Karakter)',
+                        label: const RequiredLabel('Kata Sandi Baru (Min. 8 Karakter)'),
                         prefixIcon: const Icon(
                           Icons.lock_outline_rounded,
                           color: AppColors.primary,
                         ),
-                        suffixIcon: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const ImportantLabel(),
-                            const SizedBox(width: 4),
-                            IconButton(
-                              icon: Icon(
-                                _obscureNew
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textSecondary,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _obscureNew = !_obscureNew),
-                            ),
-                          ],
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureNew
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscureNew = !_obscureNew),
                         ),
                       ),
                     ),
@@ -255,28 +241,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _confirmController,
                       obscureText: _obscureConfirm,
                       decoration: InputDecoration(
-                        labelText: 'Konfirmasi Kata Sandi Baru',
+                        label: const RequiredLabel('Konfirmasi Kata Sandi Baru'),
                         prefixIcon: const Icon(
                           Icons.lock_outline_rounded,
                           color: AppColors.primary,
                         ),
-                        suffixIcon: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const ImportantLabel(),
-                            const SizedBox(width: 4),
-                            IconButton(
-                              icon: Icon(
-                                _obscureConfirm
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                color: AppColors.textSecondary,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscureConfirm = !_obscureConfirm,
-                              ),
-                            ),
-                          ],
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureConfirm
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscureConfirm = !_obscureConfirm,
+                          ),
                         ),
                       ),
                     ),
@@ -285,7 +264,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: 'Email Pemulihan',
+                        label: emailRequired
+                            ? const RequiredLabel('Email Pemulihan')
+                            : const Text('Email Pemulihan'),
                         hintText: 'nama@email.com',
                         prefixIcon: const Icon(
                           Icons.email_outlined,
@@ -294,12 +275,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         helperText:
                             'Digunakan untuk verifikasi OTP saat lupa password.',
                         helperMaxLines: 2,
-                        suffixIcon: emailRequired
-                            ? const Padding(
-                                padding: EdgeInsets.only(right: 12),
-                                child: ImportantLabel(),
-                              )
-                            : null,
                       ),
                       onSubmitted: (_) => _submit(),
                     ),

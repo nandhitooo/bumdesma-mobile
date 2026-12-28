@@ -200,13 +200,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         controller: _nipController,
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(
-          labelText: 'Nomor Induk Pegawai (NIP)',
+          label: RequiredLabel('Nomor Induk Pegawai (NIP)'),
           hintText: 'Contoh: 19850101...',
           prefixIcon: Icon(Icons.badge_outlined, color: AppColors.primary),
-          suffixIcon: Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: ImportantLabel(),
-          ),
         ),
         onSubmitted: (_) => _requestOtp(),
       ),
@@ -257,14 +253,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         keyboardType: TextInputType.number,
         maxLength: 6,
         decoration: const InputDecoration(
-          labelText: 'Kode OTP (6 Digit)',
+          label: RequiredLabel('Kode OTP (6 Digit)'),
           hintText: '123456',
           prefixIcon: Icon(Icons.pin_outlined, color: AppColors.primary),
           counterText: '',
-          suffixIcon: Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: ImportantLabel(),
-          ),
         ),
       ),
       const SizedBox(height: 14),
@@ -272,26 +264,19 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         controller: _newPasswordController,
         obscureText: _obscure,
         decoration: InputDecoration(
-          labelText: 'Kata Sandi Baru (Min. 8 Karakter)',
+          label: const RequiredLabel('Kata Sandi Baru (Min. 8 Karakter)'),
           prefixIcon: const Icon(
             Icons.lock_outline_rounded,
             color: AppColors.primary,
           ),
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ImportantLabel(),
-              const SizedBox(width: 4),
-              IconButton(
-                icon: Icon(
-                  _obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: AppColors.textSecondary,
-                ),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              ),
-            ],
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscure
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              color: AppColors.textSecondary,
+            ),
+            onPressed: () => setState(() => _obscure = !_obscure),
           ),
         ),
       ),
@@ -300,27 +285,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         controller: _confirmController,
         obscureText: _obscureConfirm,
         decoration: InputDecoration(
-          labelText: 'Konfirmasi Kata Sandi Baru',
+          label: const RequiredLabel('Konfirmasi Kata Sandi Baru'),
           prefixIcon: const Icon(
             Icons.lock_outline_rounded,
             color: AppColors.primary,
           ),
-          suffixIcon: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ImportantLabel(),
-              const SizedBox(width: 4),
-              IconButton(
-                icon: Icon(
-                  _obscureConfirm
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  color: AppColors.textSecondary,
-                ),
-                onPressed: () =>
-                    setState(() => _obscureConfirm = !_obscureConfirm),
-              ),
-            ],
+          suffixIcon: IconButton(
+            icon: Icon(
+              _obscureConfirm
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              color: AppColors.textSecondary,
+            ),
+            onPressed: () =>
+                setState(() => _obscureConfirm = !_obscureConfirm),
           ),
         ),
         onSubmitted: (_) => _resetPassword(),

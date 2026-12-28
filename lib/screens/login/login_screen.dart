@@ -193,11 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _nipController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: 'NIP Pegawai',
-                              suffixIcon: const Padding(
-                                padding: EdgeInsets.only(right: 12),
-                                child: ImportantLabel(),
-                              ),
+                              label: const RequiredLabel('NIP Pegawai'),
                               prefixIcon: Container(
                                 margin: const EdgeInsets.all(10),
                                 padding: const EdgeInsets.all(6),
@@ -218,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _passwordController,
                             obscureText: _obscure,
                             decoration: InputDecoration(
-                              labelText: 'Password',
+                              label: const RequiredLabel('Password'),
                               prefixIcon: Container(
                                 margin: const EdgeInsets.all(10),
                                 padding: const EdgeInsets.all(6),
@@ -232,23 +228,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                   size: 18,
                                 ),
                               ),
-                              suffixIcon: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const ImportantLabel(),
-                                  const SizedBox(width: 4),
-                                  IconButton(
-                                    icon: Icon(
-                                      _obscure
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: AppColors.textSecondary,
-                                      size: 20,
-                                    ),
-                                    onPressed: () =>
-                                        setState(() => _obscure = !_obscure),
-                                  ),
-                                ],
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: AppColors.textSecondary,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
                               ),
                             ),
                             onSubmitted: (_) => _submit(),

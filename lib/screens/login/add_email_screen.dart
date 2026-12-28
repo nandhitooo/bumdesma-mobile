@@ -149,7 +149,7 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
-                        labelText: 'Alamat Email Aktif',
+                        label: RequiredLabel('Alamat Email Aktif'),
                         hintText: 'nama@email.com',
                         prefixIcon: Icon(
                           Icons.email_outlined,
@@ -158,10 +158,6 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
                         helperText:
                             'Pastikan email ini aktif dan dapat menerima pesan masuk.',
                         helperMaxLines: 2,
-                        suffixIcon: Padding(
-                          padding: EdgeInsets.only(right: 12),
-                          child: ImportantLabel(),
-                        ),
                       ),
                       onSubmitted: (_) => _submit(),
                     ),
