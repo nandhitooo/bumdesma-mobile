@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/leave_request.dart';
 import '../../services/leave_service.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/important_label.dart';
 import '../../widgets/section_card.dart';
 
 class LeaveFormScreen extends StatefulWidget {
@@ -261,12 +262,18 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Type Selector Cards
-            const Text(
-              'Pilih Jenis Pengajuan',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
+            const Row(
+              children: [
+                Text(
+                  'Pilih Jenis Pengajuan',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(width: 8),
+                ImportantLabel(),
+              ],
             ),
             const SizedBox(height: 10),
             Row(
@@ -296,12 +303,18 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
             const SizedBox(height: 20),
 
             // Date Range Picker
-            const Text(
-              'Tanggal Berhalangan',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
+            const Row(
+              children: [
+                Text(
+                  'Tanggal Berhalangan',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(width: 8),
+                ImportantLabel(),
+              ],
             ),
             const SizedBox(height: 8),
             Material(
@@ -380,12 +393,18 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
             const SizedBox(height: 18),
 
             // Reason Field
-            const Text(
-              'Alasan Pengajuan',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
+            const Row(
+              children: [
+                Text(
+                  'Alasan Pengajuan',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(width: 8),
+                ImportantLabel(),
+              ],
             ),
             const SizedBox(height: 8),
             TextField(

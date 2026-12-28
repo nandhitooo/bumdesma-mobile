@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/important_label.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -202,6 +203,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           labelText: 'Nomor Induk Pegawai (NIP)',
           hintText: 'Contoh: 19850101...',
           prefixIcon: Icon(Icons.badge_outlined, color: AppColors.primary),
+          suffixIcon: Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ImportantLabel(),
+          ),
         ),
         onSubmitted: (_) => _requestOtp(),
       ),
@@ -256,6 +261,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           hintText: '123456',
           prefixIcon: Icon(Icons.pin_outlined, color: AppColors.primary),
           counterText: '',
+          suffixIcon: Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ImportantLabel(),
+          ),
         ),
       ),
       const SizedBox(height: 14),
@@ -268,14 +277,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             Icons.lock_outline_rounded,
             color: AppColors.primary,
           ),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscure
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              color: AppColors.textSecondary,
-            ),
-            onPressed: () => setState(() => _obscure = !_obscure),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ImportantLabel(),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+              ),
+            ],
           ),
         ),
       ),
@@ -289,14 +305,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             Icons.lock_outline_rounded,
             color: AppColors.primary,
           ),
-          suffixIcon: IconButton(
-            icon: Icon(
-              _obscureConfirm
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              color: AppColors.textSecondary,
-            ),
-            onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ImportantLabel(),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: Icon(
+                  _obscureConfirm
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                onPressed: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm),
+              ),
+            ],
           ),
         ),
         onSubmitted: (_) => _resetPassword(),

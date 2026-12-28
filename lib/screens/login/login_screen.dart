@@ -5,6 +5,7 @@ import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/important_label.dart';
 import '../login/add_email_screen.dart';
 import '../login/change_password_screen.dart';
 import '../login/forgot_password_screen.dart';
@@ -193,6 +194,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               labelText: 'NIP Pegawai',
+                              suffixIcon: const Padding(
+                                padding: EdgeInsets.only(right: 12),
+                                child: ImportantLabel(),
+                              ),
                               prefixIcon: Container(
                                 margin: const EdgeInsets.all(10),
                                 padding: const EdgeInsets.all(6),
@@ -227,16 +232,23 @@ class _LoginScreenState extends State<LoginScreen> {
                                   size: 18,
                                 ),
                               ),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscure
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                  color: AppColors.textSecondary,
-                                  size: 20,
-                                ),
-                                onPressed: () =>
-                                    setState(() => _obscure = !_obscure),
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const ImportantLabel(),
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    icon: Icon(
+                                      _obscure
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                      color: AppColors.textSecondary,
+                                      size: 20,
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _obscure = !_obscure),
+                                  ),
+                                ],
                               ),
                             ),
                             onSubmitted: (_) => _submit(),

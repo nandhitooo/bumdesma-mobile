@@ -7,6 +7,7 @@ import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shell/main_shell.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/important_label.dart';
 
 class AddEmailScreen extends StatefulWidget {
   const AddEmailScreen({super.key});
@@ -157,6 +158,10 @@ class _AddEmailScreenState extends State<AddEmailScreen> {
                         helperText:
                             'Pastikan email ini aktif dan dapat menerima pesan masuk.',
                         helperMaxLines: 2,
+                        suffixIcon: Padding(
+                          padding: EdgeInsets.only(right: 12),
+                          child: ImportantLabel(),
+                        ),
                       ),
                       onSubmitted: (_) => _submit(),
                     ),

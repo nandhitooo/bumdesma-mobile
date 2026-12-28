@@ -7,6 +7,7 @@ import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shell/main_shell.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/important_label.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   final bool isVoluntary; // true when opened from Profile, not forced
@@ -199,15 +200,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                             Icons.lock_person_outlined,
                             color: AppColors.primary,
                           ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureOld
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                              color: AppColors.textSecondary,
-                            ),
-                            onPressed: () =>
-                                setState(() => _obscureOld = !_obscureOld),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const ImportantLabel(),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: Icon(
+                                  _obscureOld
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: AppColors.textSecondary,
+                                ),
+                                onPressed: () => setState(
+                                  () => _obscureOld = !_obscureOld,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -222,15 +231,22 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           Icons.lock_outline_rounded,
                           color: AppColors.primary,
                         ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureNew
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            color: AppColors.textSecondary,
-                          ),
-                          onPressed: () =>
-                              setState(() => _obscureNew = !_obscureNew),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const ImportantLabel(),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: Icon(
+                                _obscureNew
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: AppColors.textSecondary,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _obscureNew = !_obscureNew),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -244,16 +260,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                           Icons.lock_outline_rounded,
                           color: AppColors.primary,
                         ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirm
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                            color: AppColors.textSecondary,
-                          ),
-                          onPressed: () => setState(
-                            () => _obscureConfirm = !_obscureConfirm,
-                          ),
+                        suffixIcon: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const ImportantLabel(),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                color: AppColors.textSecondary,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscureConfirm = !_obscureConfirm,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -262,9 +285,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: emailRequired
-                            ? 'Email Pemulihan *'
-                            : 'Email Pemulihan',
+                        labelText: 'Email Pemulihan',
                         hintText: 'nama@email.com',
                         prefixIcon: const Icon(
                           Icons.email_outlined,
@@ -273,6 +294,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         helperText:
                             'Digunakan untuk verifikasi OTP saat lupa password.',
                         helperMaxLines: 2,
+                        suffixIcon: emailRequired
+                            ? const Padding(
+                                padding: EdgeInsets.only(right: 12),
+                                child: ImportantLabel(),
+                              )
+                            : null,
                       ),
                       onSubmitted: (_) => _submit(),
                     ),
