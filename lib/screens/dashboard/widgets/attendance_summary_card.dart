@@ -66,6 +66,8 @@ class AttendanceSummaryCard extends StatelessWidget {
                 color: AppColors.primary,
               ),
             )
+          : record?.jamMasuk == null
+          ? null
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
