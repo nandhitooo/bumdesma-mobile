@@ -107,6 +107,8 @@ class FcmPushService {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
         await _registerToken(token);
+      } else {
+        debugPrint('FcmPushService: getToken() mengembalikan null');
       }
     } catch (e) {
       debugPrint('FcmPushService.start gagal: $e');
@@ -226,7 +228,9 @@ class FcmPushService {
         'token': token,
         'platform': _isAndroid ? 'android' : 'ios',
       });
-    } catch (_) {
+      debugPrint('FcmPushService: token push terdaftar untuk NIP $nip');
+    } catch (e) {
+      debugPrint('FcmPushService._registerToken gagal: $e');
       // Registrasi ulang terjadi otomatis di next onTokenRefresh/login.
     }
   }
