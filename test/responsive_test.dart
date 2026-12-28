@@ -20,6 +20,8 @@ import 'package:absensi_bumdesma/screens/login/add_email_screen.dart';
 import 'package:absensi_bumdesma/screens/login/change_password_screen.dart';
 import 'package:absensi_bumdesma/screens/login/forgot_password_screen.dart';
 import 'package:absensi_bumdesma/screens/dashboard/dashboard_screen.dart';
+import 'package:absensi_bumdesma/screens/history/history_screen.dart';
+import 'package:absensi_bumdesma/screens/leave/leave_form_screen.dart';
 import 'package:absensi_bumdesma/screens/login/login_screen.dart';
 import 'package:absensi_bumdesma/services/attendance_service.dart';
 import 'package:absensi_bumdesma/services/auth_service.dart';
@@ -382,6 +384,60 @@ void main() {
           config: config,
         );
         expect(find.text('Simpan Email'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('Izin dan riwayat', () {
+    for (final config in _configs) {
+      testWidgets('LeaveFormScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+        addTearDown(authBloc.close);
+        await tester.pumpWidget(
+          _app(
+            home: const LeaveFormScreen(),
+            textScale: config.textScale,
+            providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Pengajuan Izin & Cuti'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Riwayat'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Menunggu'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('HistoryScreen at ${config.name}', (tester) async {
+        await _setSurface(tester, config.size);
+        final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+        addTearDown(authBloc.close);
+        await tester.pumpWidget(
+          _app(
+            home: const HistoryScreen(),
+            textScale: config.textScale,
+            providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Riwayat Kehadiran'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        for (var i = 0; i < 6; i++) {
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -350),
+          );
+          await tester.pump();
+        }
+        expect(find.text('Piket Sabtu'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../models/leave_request.dart';
 import '../../services/leave_service.dart';
 import '../../widgets/app_header.dart';
@@ -194,19 +195,21 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
         ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.cardBorder, width: 1),
-        ),
-        child: Row(
-          children: [
-            _tabOption(0, 'Ajukan', Icons.edit_note_rounded),
-            const SizedBox(width: 4),
-            _tabOption(1, 'Riwayat', Icons.history_rounded),
-          ],
+      child: ResponsiveContent(
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: AppColors.cardBorder, width: 1),
+          ),
+          child: Row(
+            children: [
+              _tabOption(0, 'Ajukan', Icons.edit_note_rounded),
+              const SizedBox(width: 4),
+              _tabOption(1, 'Riwayat', Icons.history_rounded),
+            ],
+          ),
         ),
       ),
     );
@@ -236,12 +239,14 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
                   color: selected ? Colors.white : AppColors.textSecondary,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : AppColors.textSecondary,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -255,20 +260,24 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
   Widget _buildFormTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-      child: SectionCard(
-        title: 'Formulir Permohonan',
+      child: ResponsiveContent(
+        child: SectionCard(
+          title: 'Formulir Permohonan',
         icon: Icons.edit_note_rounded,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Type Selector Cards
             const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Pilih Jenis Pengajuan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                Flexible(
+                  child: Text(
+                    'Pilih Jenis Pengajuan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 SizedBox(width: 8),
@@ -304,12 +313,15 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
 
             // Date Range Picker
             const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Tanggal Berhalangan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                Flexible(
+                  child: Text(
+                    'Tanggal Berhalangan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 SizedBox(width: 8),
@@ -394,12 +406,15 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
 
             // Reason Field
             const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Alasan Pengajuan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                Flexible(
+                  child: Text(
+                    'Alasan Pengajuan',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 SizedBox(width: 8),
@@ -536,15 +551,17 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
 
   Widget _buildHistoryTab() {
-    return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: _refreshHistory,
-      child: FutureBuilder<List<LeaveRequest>>(
+    return ResponsiveContent(
+      child: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _refreshHistory,
+        child: FutureBuilder<List<LeaveRequest>>(
         future: _historyFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
@@ -608,6 +625,7 @@ class _LeaveFormScreenState extends State<LeaveFormScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }

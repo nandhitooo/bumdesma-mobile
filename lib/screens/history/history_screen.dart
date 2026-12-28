@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
 import '../../widgets/app_header.dart';
@@ -51,8 +52,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               subtitle: 'Rekap absensi bulanan dan rincian waktu kerja',
               bottom: Row(
                 children: [
-                  Material(
-                    color: Colors.transparent,
+                  Flexible(
+                    child: Material(
+                      color: Colors.transparent,
                     child: InkWell(
                       onTap: _pickMonth,
                       borderRadius: BorderRadius.circular(AppRadius.md),
@@ -75,12 +77,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               color: Colors.white,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              DateFormat('MMMM yyyy', 'id_ID').format(_month),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
+                            Flexible(
+                              child: Text(
+                                DateFormat('MMMM yyyy', 'id_ID').format(_month),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -93,26 +97,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                     ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-            sliver: FutureBuilder<List<DailyAttendance>>(
-              future: AttendanceService.instance.getHistory(nip, month: _month),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
+          FutureBuilder<List<DailyAttendance>>(
+            future: AttendanceService.instance.getHistory(nip, month: _month),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
                     ),
-                  );
-                }
+                  ),
+                );
+              }
 
                 final allItems = snapshot.data!.reversed.toList();
 
@@ -142,8 +145,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   return true;
                 }).toList();
 
-                return SliverList(
-                  delegate: SliverChildListDelegate([
+              return SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                sliver: SliverToBoxAdapter(
+                  child: ResponsiveContent(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                     // Monthly metrics card
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -157,24 +165,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         boxShadow: AppShadows.soft,
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _MetricItem(
-                            label: 'Total Hadir',
-                            count: totalHadir,
-                            color: AppColors.primary,
+                          Expanded(
+                            child: _MetricItem(
+                              label: 'Total Hadir',
+                              count: totalHadir,
+                              color: AppColors.primary,
+                            ),
                           ),
                           _dividerVertical(),
-                          _MetricItem(
-                            label: 'Tepat Waktu',
-                            count: tepatWaktu,
-                            color: AppColors.success,
+                          Expanded(
+                            child: _MetricItem(
+                              label: 'Tepat Waktu',
+                              count: tepatWaktu,
+                              color: AppColors.success,
+                            ),
                           ),
                           _dividerVertical(),
-                          _MetricItem(
-                            label: 'Terlambat',
-                            count: terlambat,
-                            color: AppColors.warning,
+                          Expanded(
+                            child: _MetricItem(
+                              label: 'Terlambat',
+                              count: terlambat,
+                              color: AppColors.warning,
+                            ),
                           ),
                         ],
                       ),
@@ -215,10 +228,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           child: _DayCard(record: rec),
                         ),
                       ),
-                  ]),
-                );
-              },
-            ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -280,6 +295,7 @@ class _MetricItem extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 12,
             color: AppColors.textSecondary,
@@ -323,37 +339,45 @@ class _DayCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  dateLabel,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                  ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      dateLabel,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if (record.date.weekday == DateTime.saturday)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.info.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: AppColors.info.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: const Text(
+                          'Piket Sabtu',
+                          style: TextStyle(
+                            color: AppColors.info,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (record.date.weekday == DateTime.saturday)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.info.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.info.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: const Text(
-                    'Piket Sabtu',
-                    style: TextStyle(
-                      color: AppColors.info,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -405,58 +429,100 @@ class _HistoryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconBox = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: iconColor.withValues(alpha: 0.15),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, color: iconColor, size: 16),
+    );
+    final timeWidget = Text(
+      time == null ? '--:--' : DateFormat('HH:mm').format(time!),
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: time == null ? AppColors.textMuted : AppColors.textPrimary,
+      ),
+    );
+    final statusWidget = status != null
+        ? StatusBadge(status: status!, compact: true)
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.textMuted.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Text(
+              'Belum Absen',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: iconColor, size: 16),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-            ),
-          ),
-          Text(
-            time == null ? '--:--' : DateFormat('HH:mm').format(time!),
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: time == null ? AppColors.textMuted : AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (status != null)
-            StatusBadge(status: status!, compact: true)
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.textMuted.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                'Belum Absen',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked =
+              hasLargeText(context) || constraints.maxWidth < 270;
+          if (stacked) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                iconBox,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [timeWidget, statusWidget],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              iconBox,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 ),
               ),
-            ),
-        ],
+              timeWidget,
+              const SizedBox(width: 8),
+              statusWidget,
+            ],
+          );
+        },
       ),
     );
   }
