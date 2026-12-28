@@ -10,6 +10,7 @@ class SectionCard extends StatelessWidget {
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
   final Color? backgroundColor;
+  final double headerSpacing;
 
   const SectionCard({
     super.key,
@@ -19,6 +20,7 @@ class SectionCard extends StatelessWidget {
     this.trailing,
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.backgroundColor,
+    this.headerSpacing = AppSpacing.sm,
   });
 
   @override
@@ -54,7 +56,7 @@ class SectionCard extends StatelessWidget {
                   child: Wrap(
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.sm,
+                    spacing: headerSpacing,
                     runSpacing: AppSpacing.xs,
                     children: [
                       Text(title!, style: AppTextStyles.sectionTitle),

@@ -58,6 +58,7 @@ class AttendanceSummaryCard extends StatelessWidget {
     return SectionCard(
       title: 'Status Presensi Hari Ini',
       icon: Icons.calendar_today_rounded,
+      headerSpacing: AppSpacing.xs,
       trailing: loading
           ? const SizedBox(
               width: 16,
@@ -68,7 +69,7 @@ class AttendanceSummaryCard extends StatelessWidget {
               ),
             )
           : record?.jamMasuk == null
-          ? null
+          ? _belumAbsenHeaderBadge()
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -133,6 +134,30 @@ class AttendanceSummaryCard extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _belumAbsenHeaderBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppRadius.round),
+        border: Border.all(
+          color: AppColors.warning.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Text(
+        'Belum Absen',
+        maxLines: 1,
+        softWrap: false,
+        style: AppTextStyles.caption.copyWith(
+          fontSize: 10.5,
+          color: AppColors.warning,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
