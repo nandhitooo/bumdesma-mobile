@@ -5,7 +5,24 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../models/attendance.dart';
 import '../../../shell/main_shell.dart';
+import '../../../widgets/app_header.dart';
 import '../../../widgets/status_badge.dart';
+
+class _ResultVisual {
+  final Color color;
+  final Color surface;
+  final IconData icon;
+  final String heading;
+  final String subtitle;
+
+  const _ResultVisual({
+    required this.color,
+    required this.surface,
+    required this.icon,
+    required this.heading,
+    required this.subtitle,
+  });
+}
 
 class ScanResultScreen extends StatelessWidget {
   final ScanResult result;
@@ -13,10 +30,9 @@ class ScanResultScreen extends StatelessWidget {
 
   bool get _isRejected => !result.success;
 
-  ({Color color, Color surface, IconData icon, String heading, String subtitle})
-  get _visual {
+  _ResultVisual get _visual {
     if (_isRejected) {
-      return (
+      return const _ResultVisual(
         color: AppColors.danger,
         surface: AppColors.dangerSurface,
         icon: Icons.close_rounded,
@@ -27,7 +43,7 @@ class ScanResultScreen extends StatelessWidget {
     switch (result.status) {
       case AttendanceStatus.tepatWaktu:
       case AttendanceStatus.diterima:
-        return (
+        return const _ResultVisual(
           color: AppColors.success,
           surface: AppColors.successSurface,
           icon: Icons.check_rounded,
@@ -35,7 +51,7 @@ class ScanResultScreen extends StatelessWidget {
           subtitle: 'Kehadiran Anda telah tercatat tepat waktu',
         );
       case AttendanceStatus.terlambat:
-        return (
+        return const _ResultVisual(
           color: AppColors.warning,
           surface: AppColors.warningSurface,
           icon: Icons.check_rounded,
@@ -43,7 +59,7 @@ class ScanResultScreen extends StatelessWidget {
           subtitle: 'Kehadiran tercatat dengan status terlambat',
         );
       case AttendanceStatus.lembur:
-        return (
+        return const _ResultVisual(
           color: AppColors.warning,
           surface: AppColors.warningSurface,
           icon: Icons.check_rounded,
@@ -51,7 +67,7 @@ class ScanResultScreen extends StatelessWidget {
           subtitle: 'Jam kepulangan dan lembur berhasil dicatat',
         );
       default:
-        return (
+        return const _ResultVisual(
           color: AppColors.danger,
           surface: AppColors.dangerSurface,
           icon: Icons.close_rounded,
@@ -63,171 +79,55 @@ class ScanResultScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final v = _visual;
+    final visual = _visual;
     final isMasuk = result.requestedType == ScanType.masuk;
+    final hari = DateFormat('EEEE', 'id_ID').format(result.timestamp);
+    final tanggal = DateFormat('d MMMM yyyy', 'id_ID').format(result.timestamp);
+    final jam = DateFormat('HH:mm:ss').format(result.timestamp);
 
     return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Stack(
+      backgroundColor: AppColors.background,
+      body: Column(
         children: [
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 20,
+          AppHeader(
+            title: 'Hasil Presensi',
+            subtitle: isMasuk ? 'Absen Masuk' : 'Absen Pulang',
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: ResponsiveContent(
+                child: _buildCard(
+                  visual: visual,
+                  isMasuk: isMasuk,
+                  hari: hari,
+                  tanggal: tanggal,
+                  jam: jam,
                 ),
-                child: ResponsiveContent(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                    // Main Card
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(26),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.xl),
-                        border: Border.all(
-                          color: AppColors.cardBorder,
-                          width: 1,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          // Glowing icon container
-                          Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              color: v.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: v.color.withValues(alpha: 0.4),
-                                width: 1,
-                              ),
-                            ),
-                            child: Icon(v.icon, color: v.color, size: 40),
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            v.heading,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            v.subtitle,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          if (!_isRejected) ...[
-                            _buildInfoBox(isMasuk),
-                            const SizedBox(height: 14),
-                            if (!isMasuk)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceAlt,
-                                  borderRadius: BorderRadius.circular(
-                                    AppRadius.sm,
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.directions_walk_rounded,
-                                      size: 16,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        'Hati-hati di perjalanan pulang ya!',
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ] else ...[
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.dangerSurface,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.md,
-                                ),
-                                border: Border.all(
-                                  color: AppColors.dangerBorder,
-                                ),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(
-                                    Icons.info_outline_rounded,
-                                    color: AppColors.danger,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      result.message,
-                                      style: const TextStyle(
-                                        color: AppColors.danger,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.primary,
-                          elevation: 0,
-                        ),
-                        onPressed: () =>
-                            Navigator.of(context).pushAndRemoveUntil(
-                              MaterialPageRoute(
-                                builder: (_) => const MainShell(),
-                              ),
-                              (route) => false,
-                            ),
-                        child: const Text('Kembali ke Beranda'),
-                      ),
-                    ),
-                    ],
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: ResponsiveContent(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const MainShell()),
+                    (route) => false,
                   ),
+                  child: const Text('Kembali ke Beranda'),
                 ),
               ),
             ),
@@ -237,17 +137,167 @@ class ScanResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoBox(bool isMasuk) {
-    final hari = DateFormat('EEEE', 'id_ID').format(result.timestamp);
-    final tanggal = DateFormat('d MMMM yyyy', 'id_ID').format(result.timestamp);
-    final jam = DateFormat('HH:mm:ss').format(result.timestamp);
+  Widget _buildCard({
+    required _ResultVisual visual,
+    required bool isMasuk,
+    required String hari,
+    required String tanggal,
+    required String jam,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.cardBorder, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildStatusHeader(visual),
+          if (!_isRejected) ...[
+            const SizedBox(height: AppSpacing.xl),
+            _buildTimeBlock(jam),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+          if (_isRejected) ...[
+            _buildRejectionReason(),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          _buildDetails(isMasuk, hari, tanggal),
+          if (!_isRejected && !isMasuk) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _buildPulangNote(),
+          ],
+        ],
+      ),
+    );
+  }
 
+  Widget _buildStatusHeader(_ResultVisual visual) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: visual.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: visual.color.withValues(alpha: 0.4),
+              width: 1,
+            ),
+          ),
+          child: Icon(visual.icon, color: visual.color, size: 26),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                visual.heading,
+                style: AppTextStyles.screenTitle.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(visual.subtitle, style: AppTextStyles.caption),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimeBlock(String jam) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.lg,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.cardBorder, width: 1),
+      ),
+      child: Column(
+        children: [
+          Text('Waktu Presensi', style: AppTextStyles.caption),
+          const SizedBox(height: AppSpacing.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              jam,
+              style: AppTextStyles.screenTitle.copyWith(
+                fontSize: 36,
+                height: 1.1,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text('WIB', style: AppTextStyles.caption),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRejectionReason() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.dangerSurface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.dangerBorder, width: 1),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.danger,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Alasan Penolakan',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  result.message,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetails(bool isMasuk, String hari, String tanggal) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.surfaceAlt,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(color: AppColors.cardBorder, width: 1),
       ),
       child: Column(
         children: [
@@ -258,8 +308,6 @@ class ScanResultScreen extends StatelessWidget {
           ),
           _divider(),
           _row('Hari / Tanggal', '$hari, $tanggal'),
-          _divider(),
-          _row('Waktu Presensi', '$jam WIB'),
           _divider(),
           if (isMasuk &&
               result.terlambatMenit != null &&
@@ -282,23 +330,82 @@ class ScanResultScreen extends StatelessWidget {
             _divider(),
           ],
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Status Validasi',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final label = Text(
+                  'Status Validasi',
+                  style: AppTextStyles.caption,
+                );
+                final badge = StatusBadge(
+                  status: result.status,
+                  compact: true,
+                );
+                final stacked =
+                    hasLargeText(context) || constraints.maxWidth < 210;
+                if (stacked) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      label,
+                      const SizedBox(height: AppSpacing.xs),
+                      badge,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: label),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: badge,
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: StatusBadge(status: result.status, compact: true),
-                ),
-              ],
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPulangNote() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.cardBorder, width: 1),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.directions_walk_rounded,
+            size: 16,
+            color: AppColors.textSecondary,
+          ),
+          SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              'Hati-hati di perjalanan pulang ya!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -308,8 +415,8 @@ class ScanResultScreen extends StatelessWidget {
 
   Widget _divider() => const Divider(
     height: 1,
-    indent: 14,
-    endIndent: 14,
+    indent: AppSpacing.md,
+    endIndent: AppSpacing.md,
     color: AppColors.cardBorder,
   );
 
@@ -319,23 +426,21 @@ class ScanResultScreen extends StatelessWidget {
     bool isFirst = false,
     Color? valueColor,
   }) {
-    final labelWidget = Text(
-      label,
-      style: const TextStyle(
-        fontSize: 12,
-        color: AppColors.textSecondary,
-      ),
-    );
+    final labelWidget = Text(label, style: AppTextStyles.caption);
     final valueWidget = Text(
       value,
-      style: TextStyle(
-        fontSize: 14,
+      style: AppTextStyles.body.copyWith(
         fontWeight: FontWeight.w600,
         color: valueColor ?? AppColors.textPrimary,
       ),
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(14, isFirst ? 12 : 10, 14, 10),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        isFirst ? AppSpacing.md : AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stacked =
@@ -345,7 +450,7 @@ class ScanResultScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 labelWidget,
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.xs),
                 valueWidget,
               ],
             );
@@ -354,7 +459,7 @@ class ScanResultScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: labelWidget),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Flexible(
                 child: Align(
                   alignment: Alignment.centerRight,
