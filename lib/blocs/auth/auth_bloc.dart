@@ -44,7 +44,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<UpdateEmailRequested>(_onUpdateEmailRequested);
     on<LogoutRequested>(_onLogoutRequested);
 
-    ApiClient.instance.onSessionExpired = () => add(const SessionExpired());
+    ApiClient.instance.onSessionExpired = (reason) =>
+        add(SessionExpired(reason: reason));
   }
 
   Future<void> _onLoginRequested(
@@ -271,12 +272,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return;
     }
     unawaited(FcmPushService.instance.stop());
+    final accountInactive = event.reason == kAccountInactiveCode;
     emit(
       state.copyWith(
         clearUser: true,
         operation: AuthOperation.sessionExpired,
         status: AuthStatus.success,
-        error: 'Sesi berakhir, silakan login lagi.',
+        error: accountInactive
+            ? 'Akun Anda telah dinonaktifkan. Silakan hubungi Admin.'
+            : 'Sesi berakhir, silakan login lagi.',
       ),
     );
   }

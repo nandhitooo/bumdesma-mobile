@@ -54,6 +54,9 @@ class HttpAttendanceService implements AttendanceService {
         message: res['message'] as String,
       );
     } on ApiException catch (e) {
+      // Akun nonaktif ditangani AuthBloc (logout + pesan khusus), bukan
+      // ditampilkan sebagai penolakan scan biasa.
+      if (e.isAccountInactive) rethrow;
       return ScanResult(
         success: false,
         requestedType: requestedType,

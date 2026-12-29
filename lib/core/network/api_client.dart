@@ -11,11 +11,18 @@ import 'session_store.dart';
 /// Indonesian-language message the API already returns in `body.message`,
 /// so it can be shown to the user as-is (see utils/response.js on the
 /// backend: `{ success, message, data|errors }`).
+/// Kode error dari backend untuk akun pegawai yang dinonaktifkan. Dipakai
+/// supaya mobile bisa membedakannya dari token/sesi yang kedaluwarsa.
+const String kAccountInactiveCode = 'ACCOUNT_INACTIVE';
+
 class ApiException implements Exception {
   final int statusCode;
   final String message;
   final Map<String, dynamic>? errors;
   ApiException(this.statusCode, this.message, {this.errors});
+
+  String? get errorCode => errors?['code'] as String?;
+  bool get isAccountInactive => errorCode == kAccountInactiveCode;
 
   @override
   String toString() => 'ApiException($statusCode): $message';
@@ -35,10 +42,11 @@ class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
-  /// Dipanggil setelah sesi lokal dihapus karena server menolak refresh
-  /// token (401/403). AuthBloc mendaftarkan callback ini agar pengguna
-  /// diarahkan kembali ke LoginScreen.
-  void Function()? onSessionExpired;
+  /// Dipanggil setelah sesi lokal dihapus karena server menolak token
+  /// (401/403). [reason] berisi [kAccountInactiveCode] jika akun dinonaktifkan,
+  /// atau null untuk sesi yang kedaluwarsa. AuthBloc mendaftarkan callback ini
+  /// agar pengguna diarahkan kembali ke LoginScreen dengan pesan yang tepat.
+  void Function(String? reason)? onSessionExpired;
 
   /// API_BASE_URL di .env boleh diisi dengan atau tanpa akhiran `/api`.
   /// Normalisasi di sini supaya tidak pernah menjadi `<host>/api/api/...`
@@ -122,16 +130,22 @@ class ApiClient {
     // entirely before: unlike _send(), a multipart upload never retried
     // after a 401, so an expired access token silently killed every
     // "Ajukan Izin & Cuti" submission.
-    if (response.statusCode == 401 && !isRetry) {
-      final refreshed = await _tryRefreshToken();
-      if (refreshed) {
-        return postMultipart(
-          path,
-          fields: fields,
-          file: file,
-          fileField: fileField,
-          isRetry: true,
-        );
+    if (response.statusCode == 401) {
+      if (_isAccountInactiveBody(response)) {
+        await _expireSession(kAccountInactiveCode);
+        return _decode(response);
+      }
+      if (!isRetry) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          return postMultipart(
+            path,
+            fields: fields,
+            file: file,
+            fileField: fileField,
+            isRetry: true,
+          );
+        }
       }
     }
 
@@ -169,14 +183,34 @@ class ApiClient {
     }
 
     // Access token expired (JWT_EXPIRES_IN) -> refresh once, then retry.
-    if (response.statusCode == 401 && !isRetry) {
-      final refreshed = await _tryRefreshToken();
-      if (refreshed) {
-        return _send(method, path, query: query, body: body, isRetry: true);
+    // Akun yang dinonaktifkan dikenali lebih dulu supaya mobile bisa logout
+    // dengan pesan khusus, bukan "Sesi berakhir".
+    if (response.statusCode == 401) {
+      if (_isAccountInactiveBody(response)) {
+        await _expireSession(kAccountInactiveCode);
+        return _decode(response);
+      }
+      if (!isRetry) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          return _send(method, path, query: query, body: body, isRetry: true);
+        }
       }
     }
 
     return _decode(response);
+  }
+
+  bool _isAccountInactiveBody(http.Response response) {
+    try {
+      final body = response.body.isEmpty ? null : jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) return false;
+      final errors = body['errors'];
+      if (errors is! Map) return false;
+      return errors['code'] == kAccountInactiveCode;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> _tryRefreshToken() async {
@@ -191,7 +225,9 @@ class ApiClient {
       // Refresh token ditolak server -> sesi tidak bisa dipulihkan lagi.
       // Gagal jaringan (exception di catch bawah) TIDAK menghapus sesi.
       if (response.statusCode == 401 || response.statusCode == 403) {
-        await _expireSession();
+        await _expireSession(
+          _isAccountInactiveBody(response) ? kAccountInactiveCode : null,
+        );
         return false;
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -207,11 +243,11 @@ class ApiClient {
     }
   }
 
-  Future<void> _expireSession() async {
+  Future<void> _expireSession([String? reason]) async {
     try {
       await SessionStore.clear();
     } finally {
-      onSessionExpired?.call();
+      onSessionExpired?.call(reason);
     }
   }
 

@@ -9,6 +9,7 @@ import '../../blocs/attendance/attendance_bloc.dart';
 import '../../blocs/attendance/attendance_event.dart';
 import '../../blocs/attendance/attendance_state.dart';
 import '../../blocs/auth/auth_bloc.dart';
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../models/attendance.dart';
@@ -209,14 +210,20 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
             ),
           );
         } else if (state.scanStatus == ScanRequestStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(_friendlyError(state.scanError))),
-          );
+          final error = state.scanError;
+          final accountInactive =
+              error is ApiException && error.isAccountInactive;
+          if (!accountInactive) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(_friendlyError(error))),
+            );
+          }
+          if (!mounted) return;
           setState(() {
             _processing = false;
             _handled = false;
           });
-          _controller.start();
+          if (!accountInactive) _controller.start();
         }
       },
       child: Scaffold(

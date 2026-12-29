@@ -50,5 +50,10 @@ class SessionRestoreRequested extends AuthEvent {
 }
 
 class SessionExpired extends AuthEvent {
-  const SessionExpired();
+  final String? reason;
+
+  const SessionExpired({this.reason});
+
+  @override
+  List<Object?> get props => [reason];
 }
