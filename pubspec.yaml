@@ -47,6 +47,7 @@ dependencies:
   material_ui: any
   flutter_bloc: ^9.1.4
   equatable: ^3.0.0
+  audioplayers: ^6.8.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -68,3 +69,4 @@ flutter:
   assets:
     - .env
     - assets/images/
+    - assets/sounds/

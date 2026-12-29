@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,6 +15,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../models/attendance.dart';
 import '../../services/attendance_service.dart';
+import '../../services/attendance_sound_service.dart';
 import 'result/scan_result_screen.dart';
 
 class ScanCameraScreen extends StatefulWidget {
@@ -32,6 +34,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
   );
   bool _handled = false;
   bool _processing = false;
+  int _lastSoundAttempt = -1;
   bool _torchOn = false;
   bool _requestingPermissions = false;
   bool _leftApp = false;
@@ -202,14 +205,30 @@ class _ScanCameraScreenState extends State<ScanCameraScreen>
           previous.scanStatus == ScanRequestStatus.loading &&
           current.scanStatus != ScanRequestStatus.loading,
       listener: (context, state) {
+        // Satu suara per percobaan scan; rebuild widget tidak memicu listener.
+        final attempt = state.scanAttempt;
+        final shouldPlaySound = attempt != _lastSoundAttempt;
+        if (shouldPlaySound) _lastSoundAttempt = attempt;
+
         if (state.scanStatus == ScanRequestStatus.success &&
             state.scanResult != null) {
+          final result = state.scanResult!;
+          if (shouldPlaySound) {
+            if (result.success) {
+              unawaited(AttendanceSoundService.instance.playSuccess());
+            } else {
+              unawaited(AttendanceSoundService.instance.playFailure());
+            }
+          }
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => ScanResultScreen(result: state.scanResult!),
+              builder: (_) => ScanResultScreen(result: result),
             ),
           );
         } else if (state.scanStatus == ScanRequestStatus.failure) {
+          if (shouldPlaySound) {
+            unawaited(AttendanceSoundService.instance.playFailure());
+          }
           final error = state.scanError;
           final accountInactive =
               error is ApiException && error.isAccountInactive;
