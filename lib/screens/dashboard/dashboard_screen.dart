@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../blocs/attendance/attendance_bloc.dart';
 import '../../blocs/attendance/attendance_event.dart';
@@ -99,6 +100,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final radiusText = schedule != null
         ? 'Maksimal ${schedule.radiusMeters.round()} meter dari titik kantor'
         : 'Memuat...';
+    final latitude = schedule?.officeLatitude;
+    final longitude = schedule?.officeLongitude;
+    final locationText =
+        latitude != null && longitude != null
+            ? 'Latitude ${latitude.toStringAsFixed(6)}\nLongitude ${longitude.toStringAsFixed(6)}'
+            : 'Memuat titik lokasi kantor...';
 
     showModalBottomSheet(
       context: context,
@@ -187,6 +194,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               radiusText,
             ),
             _infoRow(
+              Icons.my_location_rounded,
+              'Titik Lokasi Kantor',
+              locationText,
+              action: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: latitude != null && longitude != null
+                      ? () => _openOfficeMaps(latitude, longitude)
+                      : null,
+                  icon: const Icon(Icons.map_rounded, size: 16),
+                  label: const Text('Buka di Maps'),
+                ),
+              ),
+            ),
+            _infoRow(
               Icons.verified_user_rounded,
               'Verifikasi Absen',
               'Scan QR Code Resmi di Kantor',
@@ -209,7 +231,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _infoRow(IconData icon, String title, String subtitle) {
+  Future<void> _openOfficeMaps(double latitude, double longitude) async {
+    final uri = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '$latitude,$longitude',
+    });
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka aplikasi Maps.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak dapat membuka aplikasi Maps.'),
+        ),
+      );
+    }
+  }
+
+  Widget _infoRow(
+    IconData icon,
+    String title,
+    String subtitle, {
+    Widget? action,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -237,6 +291,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: AppColors.textPrimary,
                   ),
                 ),
+                if (action != null) ...[
+                  const SizedBox(height: 8),
+                  action,
+                ],
               ],
             ),
           ),
