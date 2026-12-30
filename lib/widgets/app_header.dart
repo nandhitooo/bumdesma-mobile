@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/responsive.dart';
 
@@ -123,23 +124,29 @@ class HeaderIconButton extends StatelessWidget {
   }
 }
 
-/// Plain initial-letter avatar used in header rows (Dashboard, Profile).
+/// Avatar header (Dashboard, Profile). Menampilkan foto profil bila ada,
+/// dengan indikator loading, fallback inisial saat gagal/kosong, dan opsi
+/// kamera saat bisa diketuk.
 class HeaderAvatar extends StatelessWidget {
   final String initial;
   final double size;
+  final String? photoUrl;
+  final bool loading;
+  final VoidCallback? onTap;
+  final bool showCameraBadge;
 
-  const HeaderAvatar({super.key, required this.initial, this.size = 48});
+  const HeaderAvatar({
+    super.key,
+    required this.initial,
+    this.size = 48,
+    this.photoUrl,
+    this.loading = false,
+    this.onTap,
+    this.showCameraBadge = false,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
+  Widget _initialContent() {
+    return Center(
       child: Text(
         initial,
         style: TextStyle(
@@ -149,5 +156,107 @@ class HeaderAvatar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedUrl = ApiClient.instance.resolveFileUrl(photoUrl);
+    Widget avatar = Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        shape: BoxShape.circle,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: resolvedUrl.isEmpty
+          ? _initialContent()
+          : Image.network(
+              resolvedUrl,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, progress) {
+                if (progress == null) return child;
+                return Center(
+                  child: SizedBox(
+                    width: size * 0.35,
+                    height: size * 0.35,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                );
+              },
+              errorBuilder: (_, _, _) => _initialContent(),
+            ),
+    );
+
+    if (loading) {
+      avatar = Stack(
+        alignment: Alignment.center,
+        children: [
+          avatar,
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.35),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: SizedBox(
+              width: size * 0.3,
+              height: size * 0.3,
+              child: const CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (showCameraBadge) {
+      avatar = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          avatar,
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.camera_alt_rounded,
+                size: 12,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (onTap != null) {
+      return Semantics(
+        button: true,
+        label: 'Ganti foto profil',
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: avatar,
+        ),
+      );
+    }
+    return avatar;
   }
 }

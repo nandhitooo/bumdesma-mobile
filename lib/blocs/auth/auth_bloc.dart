@@ -42,6 +42,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<SessionExpired>(_onSessionExpired);
     on<ChangePasswordRequested>(_onChangePasswordRequested);
     on<UpdateEmailRequested>(_onUpdateEmailRequested);
+    on<UpdatePhotoRequested>(_onUpdatePhotoRequested);
     on<LogoutRequested>(_onLogoutRequested);
 
     ApiClient.instance.onSessionExpired = (reason) =>
@@ -185,6 +186,54 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           error: e is AuthException
               ? e.message
               : _friendlyError(e, fallback: 'Gagal menyimpan email. Coba lagi.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUpdatePhotoRequested(
+    UpdatePhotoRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final currentUser = state.user;
+    if (currentUser == null) return;
+
+    emit(
+      state.copyWith(
+        operation: AuthOperation.updatePhoto,
+        status: AuthStatus.loading,
+        clearError: true,
+      ),
+    );
+
+    try {
+      final photoUrl = await AuthService.instance.uploadPhoto(
+        nip: currentUser.nip,
+        bytes: event.bytes,
+        filename: event.filename,
+        contentType: event.contentType,
+      );
+      final updatedUser = currentUser.copyWith(photoUrl: photoUrl);
+      await SessionStore.saveUser(updatedUser);
+      emit(
+        state.copyWith(
+          user: updatedUser,
+          operation: AuthOperation.updatePhoto,
+          status: AuthStatus.success,
+          clearError: true,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          operation: AuthOperation.updatePhoto,
+          status: AuthStatus.failure,
+          error: e is AuthException
+              ? e.message
+              : _friendlyError(
+                  e,
+                  fallback: 'Gagal mengunggah foto profil. Coba lagi.',
+                ),
         ),
       );
     }

@@ -395,6 +395,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       user?.jabatan ?? '',
                       user?.nip ?? '',
                       hasUnread,
+                      user?.photoUrl,
                     ),
                   );
                 },
@@ -519,7 +520,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildHeader(String nama, String jabatan, String nip, bool hasUnread) {
+  Widget _buildHeader(
+    String nama,
+    String jabatan,
+    String nip,
+    bool hasUnread,
+    String? photoUrl,
+  ) {
     final todayStr = DateFormat(
       'EEEE, d MMMM yyyy',
       'id_ID',
@@ -538,7 +545,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                HeaderAvatar(initial: initial, size: 52),
+                HeaderAvatar(
+                  initial: initial,
+                  size: 52,
+                  photoUrl: photoUrl,
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

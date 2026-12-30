@@ -91,6 +91,66 @@ class ApiClient {
 
   Future<dynamic> delete(String path) => _send('DELETE', path);
 
+  /// Mengubah path relatif dari backend (mis. /uploads/foto-profil/x.jpg)
+  /// menjadi URL absolut untuk Image.network.
+  String resolveFileUrl(String? path) {
+    if (path == null || path.trim().isEmpty) return '';
+    final trimmed = path.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final fileBase = baseUrl.replaceFirst(RegExp(r'/api$'), '');
+    return '$fileBase${trimmed.startsWith('/') ? trimmed : '/$trimmed'}';
+  }
+
+  /// multipart/form-data upload byte langsung (mis. foto profil dari
+  /// image_picker). Menangani refresh token sekali bila access token habis.
+  Future<dynamic> postMultipartBytes(
+    String path, {
+    required String field,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+    bool isRetry = false,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri(path));
+    final token = await SessionStore.getAccessToken();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        field,
+        bytes,
+        filename: filename,
+        contentType: MediaType.parse(contentType),
+      ),
+    );
+
+    final streamed = await request.send();
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode == 401) {
+      if (_isAccountInactiveBody(response)) {
+        await _expireSession(kAccountInactiveCode);
+        return _decode(response);
+      }
+      if (!isRetry) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          return postMultipartBytes(
+            path,
+            field: field,
+            bytes: bytes,
+            filename: filename,
+            contentType: contentType,
+            isRetry: true,
+          );
+        }
+      }
+    }
+
+    return _decode(response);
+  }
+
   /// multipart/form-data upload, used by POST /leaves (lampiran .pdf/.docx).
   Future<dynamic> postMultipart(
     String path, {

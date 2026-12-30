@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mime/mime.dart';
 
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
@@ -13,8 +15,108 @@ import '../login/add_email_screen.dart';
 import '../login/change_password_screen.dart';
 import '../login/login_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final ImagePicker _picker = ImagePicker();
+
+  void _showPhotoSourceSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.divider,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(
+                Icons.photo_camera_rounded,
+                color: AppColors.primary,
+              ),
+              title: const Text('Ambil dari Kamera'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickAndUploadPhoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.photo_library_rounded,
+                color: AppColors.primary,
+              ),
+              title: const Text('Pilih dari Galeri'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickAndUploadPhoto(ImageSource.gallery);
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final filename = picked.name.isNotEmpty
+          ? picked.name
+          : 'foto_profil.jpg';
+      final mime =
+          lookupMimeType(filename) ??
+          lookupMimeType(picked.path) ??
+          'image/jpeg';
+      if (mime != 'image/jpeg' && mime != 'image/jpg' && mime != 'image/png') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Format foto harus JPG atau PNG.')),
+        );
+        return;
+      }
+      final contentType = mime == 'image/png' ? 'image/png' : 'image/jpeg';
+      context.read<AuthBloc>().add(
+        UpdatePhotoRequested(
+          bytes: bytes,
+          filename: filename,
+          contentType: contentType,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal memilih foto. Coba lagi.')),
+      );
+    }
+  }
 
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -155,13 +257,27 @@ class ProfileScreen extends StatelessWidget {
     return BlocListener<AuthBloc, AuthState>(
       listenWhen: (previous, current) =>
           previous.status != current.status &&
-          current.operation == AuthOperation.logout &&
-          current.status == AuthStatus.success,
+          ((current.operation == AuthOperation.logout &&
+                  current.status == AuthStatus.success) ||
+              (current.operation == AuthOperation.updatePhoto &&
+                  current.status != AuthStatus.loading)),
       listener: (context, state) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-          (route) => false,
-        );
+        if (state.operation == AuthOperation.logout &&
+            state.status == AuthStatus.success) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
+            (route) => false,
+          );
+          return;
+        }
+        if (state.operation == AuthOperation.updatePhoto) {
+          final message = state.status == AuthStatus.failure
+              ? (state.error ?? 'Gagal mengunggah foto profil. Coba lagi.')
+              : 'Foto profil berhasil diperbarui.';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(message)),
+          );
+        }
       },
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
@@ -171,6 +287,9 @@ class ProfileScreen extends StatelessWidget {
               : '?';
           final email = user?.email ?? '';
           final emailFilled = email.isNotEmpty;
+          final uploadingPhoto =
+              state.operation == AuthOperation.updatePhoto &&
+              state.status == AuthStatus.loading;
 
           return Scaffold(
       backgroundColor: AppColors.background,
@@ -182,7 +301,14 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
               bottom: Row(
                 children: [
-                  HeaderAvatar(initial: initial, size: 56),
+                  HeaderAvatar(
+                    initial: initial,
+                    size: 56,
+                    photoUrl: user?.photoUrl,
+                    loading: uploadingPhoto,
+                    showCameraBadge: true,
+                    onTap: uploadingPhoto ? null : _showPhotoSourceSheet,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

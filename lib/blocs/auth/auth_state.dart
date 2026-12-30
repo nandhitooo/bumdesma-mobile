@@ -7,6 +7,7 @@ enum AuthOperation {
   login,
   changePassword,
   updateEmail,
+  updatePhoto,
   logout,
   restore,
   sessionExpired,

@@ -4,6 +4,7 @@ class AppUser {
   final String jabatan;
   final String departemen;
   final String? email;
+  final String? photoUrl;
   final bool mustChangePassword;
   // True kalau akun pegawai ini belum punya email pemulihan tercatat di
   // sistem — dipakai untuk mengarahkan ke layar wajib isi email.
@@ -15,6 +16,7 @@ class AppUser {
     required this.jabatan,
     required this.departemen,
     this.email,
+    this.photoUrl,
     this.mustChangePassword = false,
     this.mustAddEmail = false,
   });
@@ -25,6 +27,7 @@ class AppUser {
     'jabatan': jabatan,
     'departemen': departemen,
     'email': email,
+    'photoUrl': photoUrl,
     'mustChangePassword': mustChangePassword,
     'mustAddEmail': mustAddEmail,
   };
@@ -35,12 +38,14 @@ class AppUser {
     jabatan: json['jabatan'] as String? ?? '-',
     departemen: json['departemen'] as String? ?? '-',
     email: json['email'] as String?,
+    photoUrl: (json['photoUrl'] ?? json['photo_url']) as String?,
     mustChangePassword: json['mustChangePassword'] as bool? ?? false,
     mustAddEmail: json['mustAddEmail'] as bool? ?? false,
   );
 
   AppUser copyWith({
     String? email,
+    String? photoUrl,
     bool? mustChangePassword,
     bool? mustAddEmail,
   }) {
@@ -50,6 +55,7 @@ class AppUser {
       jabatan: jabatan,
       departemen: departemen,
       email: email ?? this.email,
+      photoUrl: photoUrl ?? this.photoUrl,
       mustChangePassword: mustChangePassword ?? this.mustChangePassword,
       mustAddEmail: mustAddEmail ?? this.mustAddEmail,
     );

@@ -32,6 +32,7 @@ class HttpAuthService implements AuthService {
         jabatan: user['jabatan'] as String? ?? '-',
         departemen: user['departemen'] as String? ?? '-',
         email: email,
+        photoUrl: user['photo_url'] as String?,
         mustChangePassword: data['mustChangePassword'] as bool? ?? false,
         mustAddEmail:
             data['mustAddEmail'] as bool? ?? (email == null || email.isEmpty),
@@ -67,6 +68,32 @@ class HttpAuthService implements AuthService {
   Future<void> updateEmail({required String nip, required String email}) async {
     try {
       await _api.post('/auth/email', body: {'email': email});
+    } on ApiException catch (e) {
+      throw AuthException(e.message);
+    }
+  }
+
+  @override
+  Future<String> uploadPhoto({
+    required String nip,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    try {
+      final res = await _api.postMultipartBytes(
+        '/auth/photo',
+        field: 'photo',
+        bytes: bytes,
+        filename: filename,
+        contentType: contentType,
+      );
+      final data = res['data'] as Map<String, dynamic>?;
+      final photoUrl = data?['photo_url'] as String?;
+      if (photoUrl == null || photoUrl.isEmpty) {
+        throw AuthException('Foto profil gagal disimpan.');
+      }
+      return photoUrl;
     } on ApiException catch (e) {
       throw AuthException(e.message);
     }

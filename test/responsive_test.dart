@@ -83,6 +83,14 @@ class _FakeAuthService implements AuthService {
   Future<void> updateEmail({required String nip, required String email}) async {}
 
   @override
+  Future<String> uploadPhoto({
+    required String nip,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async => '/uploads/foto-profil/test.jpg';
+
+  @override
   Future<void> forgotPassword(String nip) async {}
 
   @override

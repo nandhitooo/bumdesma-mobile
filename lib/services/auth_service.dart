@@ -37,6 +37,15 @@ abstract class AuthService {
   /// tidak lagi melewati layar ganti password tapi belum punya email.
   Future<void> updateEmail({required String nip, required String email});
 
+  /// Mengunggah foto profil pegawai ke akunnya sendiri dan mengembalikan
+  /// path relatif foto yang tersimpan di backend.
+  Future<String> uploadPhoto({
+    required String nip,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  });
+
   /// Langkah 1 dari alur "Lupa Password" (dipanggil dari LoginScreen,
   /// sebelum ada sesi login sama sekali). Mengirim kode OTP ke email
   /// pemulihan yang tercatat untuk [nip]. Selalu "berhasil" walau NIP
@@ -131,6 +140,22 @@ class MockAuthService implements AuthService {
     final profile = _profiles[nip];
     if (profile == null) throw AuthException('User tidak ditemukan.');
     _profiles[nip] = profile.copyWith(email: email);
+  }
+
+  @override
+  Future<String> uploadPhoto({
+    required String nip,
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    final profile = _profiles[nip];
+    final url = '/uploads/foto-profil/$nip.jpg';
+    if (profile != null) {
+      _profiles[nip] = profile.copyWith(photoUrl: url);
+    }
+    return url;
   }
 
   @override

@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Aplikasi memerlukan akses kamera untuk memindai QR Code absensi.</string>
+	<string>Aplikasi memerlukan akses kamera untuk memindai QR Code absensi dan mengambil foto profil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Aplikasi memerlukan akses galeri untuk memilih foto profil pegawai.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Aplikasi memerlukan lokasi Anda untuk memvalidasi absensi berada dalam radius kantor.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

@@ -41,6 +41,21 @@ class UpdateEmailRequested extends AuthEvent {
   List<Object?> get props => [email];
 }
 
+class UpdatePhotoRequested extends AuthEvent {
+  final List<int> bytes;
+  final String filename;
+  final String contentType;
+
+  const UpdatePhotoRequested({
+    required this.bytes,
+    required this.filename,
+    required this.contentType,
+  });
+
+  @override
+  List<Object?> get props => [bytes, filename, contentType];
+}
+
 class LogoutRequested extends AuthEvent {
   const LogoutRequested();
 }
