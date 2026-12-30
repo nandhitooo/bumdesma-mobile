@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/attendance.dart';
+import '../models/leave_request.dart';
 
 class StatusBadge extends StatelessWidget {
   final AttendanceStatus status;
@@ -97,6 +98,80 @@ class StatusBadge extends StatelessWidget {
               s.label,
               style: TextStyle(
                 color: s.color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LeaveTypeBadge extends StatelessWidget {
+  final LeaveType type;
+  final bool compact;
+
+  const LeaveTypeBadge({super.key, required this.type, this.compact = false});
+
+  static Color colorFor(LeaveType type) {
+    switch (type) {
+      case LeaveType.izin:
+        return AppColors.primary;
+      case LeaveType.sakit:
+        return AppColors.danger;
+      case LeaveType.cuti:
+        return AppColors.info;
+    }
+  }
+
+  static IconData iconFor(LeaveType type) {
+    switch (type) {
+      case LeaveType.izin:
+        return Icons.event_note_rounded;
+      case LeaveType.sakit:
+        return Icons.sick_outlined;
+      case LeaveType.cuti:
+        return Icons.beach_access_rounded;
+    }
+  }
+
+  static String labelFor(LeaveType type) {
+    switch (type) {
+      case LeaveType.izin:
+        return 'Izin';
+      case LeaveType.sakit:
+        return 'Sakit';
+      case LeaveType.cuti:
+        return 'Cuti';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = colorFor(type);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppRadius.round),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(iconFor(type), size: compact ? 12 : 14, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              labelFor(type),
+              style: TextStyle(
+                color: color,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.1,

@@ -7,7 +7,9 @@ import '../../blocs/auth/auth_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../models/attendance.dart';
+import '../../models/leave_request.dart';
 import '../../services/attendance_service.dart';
+import '../../services/leave_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/section_card.dart';
 import '../../widgets/status_badge.dart';
@@ -19,10 +21,39 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
+typedef _HistoryData = ({
+  List<DailyAttendance> attendances,
+  List<LeaveRequest> leaveRequests,
+});
+
 class _HistoryScreenState extends State<HistoryScreen> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   int _filterIndex =
       0; // 0: Semua, 1: Tepat Waktu, 2: Terlambat, 3: Cuti/Lainnya
+  String? _loadedNip;
+  DateTime? _loadedMonth;
+  Future<_HistoryData>? _historyFuture;
+
+  Future<_HistoryData> _historyFor(String nip) {
+    if (_historyFuture == null ||
+        _loadedNip != nip ||
+        _loadedMonth != _month) {
+      _loadedNip = nip;
+      _loadedMonth = _month;
+      _historyFuture = _loadHistory(nip);
+    }
+    return _historyFuture!;
+  }
+
+  Future<_HistoryData> _loadHistory(String nip) async {
+    final attendanceFuture =
+        AttendanceService.instance.getHistory(nip, month: _month);
+    final leaveFuture = LeaveService.instance.getMyLeaveRequests(nip);
+    return (
+      attendances: await attendanceFuture,
+      leaveRequests: await leaveFuture,
+    );
+  }
 
   Future<void> _pickMonth() async {
     final picked = await showDatePicker(
@@ -103,9 +134,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
           ),
-          FutureBuilder<List<DailyAttendance>>(
-            future: AttendanceService.instance.getHistory(nip, month: _month),
+          FutureBuilder<_HistoryData>(
+            future: _historyFor(nip),
             builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: EmptyState(
+                      icon: Icons.error_outline_rounded,
+                      title: 'Gagal Memuat Riwayat',
+                      message: 'Periksa koneksi lalu coba lagi.',
+                      action: ElevatedButton(
+                        onPressed: () => setState(() => _historyFuture = null),
+                        child: const Text('Coba Lagi'),
+                      ),
+                    ),
+                  ),
+                );
+              }
               if (!snapshot.hasData) {
                 return const SliverFillRemaining(
                   hasScrollBody: false,
@@ -117,7 +164,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 );
               }
 
-                final allItems = List<DailyAttendance>.of(snapshot.data!)
+                final data = snapshot.data!;
+                final allItems = List<DailyAttendance>.of(data.attendances)
                   ..sort((a, b) => b.date.compareTo(a.date));
 
                 // Compute monthly stats
@@ -226,7 +274,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ...items.map(
                         (rec) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _DayCard(record: rec),
+                          child: _DayCard(
+                            record: rec,
+                            leaveType: _approvedLeaveTypeFor(
+                              rec,
+                              data.leaveRequests,
+                            ),
+                          ),
                         ),
                       ),
                       ],
@@ -308,9 +362,35 @@ class _MetricItem extends StatelessWidget {
   }
 }
 
+LeaveType? _approvedLeaveTypeFor(
+  DailyAttendance record,
+  List<LeaveRequest> leaveRequests,
+) {
+  if (record.statusMasuk != AttendanceStatus.izinCuti) return null;
+
+  final date = DateTime(record.date.year, record.date.month, record.date.day);
+  for (final request in leaveRequests) {
+    if (request.status != LeaveStatus.disetujui) continue;
+    final start = DateTime(
+      request.startDate.year,
+      request.startDate.month,
+      request.startDate.day,
+    );
+    final end = DateTime(
+      request.endDate.year,
+      request.endDate.month,
+      request.endDate.day,
+    );
+    if (!date.isBefore(start) && !date.isAfter(end)) return request.type;
+  }
+  return null;
+}
+
 class _DayCard extends StatelessWidget {
   final DailyAttendance record;
-  const _DayCard({required this.record});
+  final LeaveType? leaveType;
+
+  const _DayCard({required this.record, this.leaveType});
 
   @override
   Widget build(BuildContext context) {
@@ -388,6 +468,7 @@ class _DayCard extends StatelessWidget {
             title: 'Absen Masuk',
             time: record.jamMasuk,
             status: record.statusMasuk,
+            leaveType: leaveType,
             extraText:
                 record.statusMasuk == AttendanceStatus.terlambat &&
                     record.terlambatMenit != null
@@ -401,6 +482,7 @@ class _DayCard extends StatelessWidget {
             title: 'Absen Pulang',
             time: record.jamPulang,
             status: record.statusPulang,
+            leaveType: leaveType,
             extraText: record.lemburMenit != null && record.lemburMenit! > 0
                 ? '+${record.lemburMenit}m'
                 : null,
@@ -417,6 +499,7 @@ class _HistoryRow extends StatelessWidget {
   final String title;
   final DateTime? time;
   final AttendanceStatus? status;
+  final LeaveType? leaveType;
   final String? extraText;
 
   const _HistoryRow({
@@ -425,6 +508,7 @@ class _HistoryRow extends StatelessWidget {
     required this.title,
     required this.time,
     required this.status,
+    this.leaveType,
     this.extraText,
   });
 
@@ -447,7 +531,9 @@ class _HistoryRow extends StatelessWidget {
         color: time == null ? AppColors.textMuted : AppColors.textPrimary,
       ),
     );
-    final statusWidget = status != null
+    final statusWidget = leaveType != null
+        ? LeaveTypeBadge(type: leaveType!, compact: true)
+        : status != null
         ? StatusBadge(status: status!, compact: true)
         : Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

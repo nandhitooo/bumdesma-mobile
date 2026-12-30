@@ -34,6 +34,7 @@ import 'package:absensi_bumdesma/services/leave_service.dart';
 import 'package:absensi_bumdesma/services/notification_service.dart';
 import 'package:absensi_bumdesma/services/settings_service.dart';
 import 'package:absensi_bumdesma/shell/main_shell.dart';
+import 'package:absensi_bumdesma/widgets/status_badge.dart';
 
 class _TestConfig {
   final String name;
@@ -142,6 +143,10 @@ class _FakeAttendanceService implements AttendanceService {
       statusMasuk: AttendanceStatus.izinCuti,
     ),
     DailyAttendance(
+      date: DateTime(2026, 12, 31),
+      statusMasuk: AttendanceStatus.izinCuti,
+    ),
+    DailyAttendance(
       date: DateTime(2026, 12, 24),
       jamMasuk: DateTime(2026, 12, 24, 8, 0),
       jamPulang: DateTime(2026, 12, 24, 16, 5),
@@ -176,8 +181,8 @@ class _FakeLeaveService implements LeaveService {
     LeaveRequest(
       id: 'LV-1',
       type: LeaveType.izin,
-      startDate: DateTime(2026, 12, 28),
-      endDate: DateTime(2026, 12, 29),
+      startDate: DateTime(2026, 12, 25),
+      endDate: DateTime(2026, 12, 25),
       reason:
           'Keperluan keluarga mendesak di luar kota dan harus hadir langsung.',
       submittedAt: DateTime(2026, 12, 27, 10, 0),
@@ -185,10 +190,10 @@ class _FakeLeaveService implements LeaveService {
     ),
     LeaveRequest(
       id: 'LV-2',
-      type: LeaveType.sakit,
-      startDate: DateTime(2026, 12, 20),
-      endDate: DateTime(2026, 12, 20),
-      reason: 'Demam dan disarankan istirahat oleh dokter.',
+      type: LeaveType.cuti,
+      startDate: DateTime(2026, 12, 31),
+      endDate: DateTime(2026, 12, 31),
+      reason: 'Cuti tahunan.',
       submittedAt: DateTime(2026, 12, 19, 7, 30),
       status: LeaveStatus.disetujui,
     ),
@@ -547,6 +552,29 @@ void main() {
         find.text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(dates[2])),
         findsOneWidget,
       );
+    });
+
+    testWidgets('HistoryScreen shows approved leave badge on both rows', (
+      tester,
+    ) async {
+      await _setSurface(tester, const Size(412, 915));
+      final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+      addTearDown(authBloc.close);
+      await tester.pumpWidget(
+        _app(
+          home: const HistoryScreen(),
+          textScale: 1.0,
+          providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final badges = tester
+          .widgetList<LeaveTypeBadge>(find.byType(LeaveTypeBadge))
+          .toList();
+      expect(badges, hasLength(2));
+      expect(badges.every((badge) => badge.type == LeaveType.cuti), isTrue);
+      expect(LeaveTypeBadge.colorFor(LeaveType.cuti), AppColors.info);
     });
   });
 

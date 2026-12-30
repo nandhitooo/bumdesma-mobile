@@ -11,6 +11,7 @@ import '../../services/leave_service.dart';
 import '../../widgets/app_header.dart';
 import '../../widgets/important_label.dart';
 import '../../widgets/section_card.dart';
+import '../../widgets/status_badge.dart';
 
 class LeaveFormScreen extends StatefulWidget {
   const LeaveFormScreen({super.key});
@@ -725,36 +726,15 @@ class _LeaveTile extends StatelessWidget {
   }
 
   IconData get _typeIcon {
-    switch (request.type) {
-      case LeaveType.cuti:
-        return Icons.beach_access_rounded;
-      case LeaveType.sakit:
-        return Icons.sick_outlined;
-      case LeaveType.izin:
-        return Icons.event_note_rounded;
-    }
+    return LeaveTypeBadge.iconFor(request.type);
   }
 
   Color get _typeColor {
-    switch (request.type) {
-      case LeaveType.cuti:
-        return AppColors.info;
-      case LeaveType.sakit:
-        return AppColors.danger;
-      case LeaveType.izin:
-        return AppColors.primary;
-    }
+    return LeaveTypeBadge.colorFor(request.type);
   }
 
   String get _typeLabel {
-    switch (request.type) {
-      case LeaveType.cuti:
-        return 'Cuti';
-      case LeaveType.sakit:
-        return 'Sakit';
-      case LeaveType.izin:
-        return 'Izin';
-    }
+    return LeaveTypeBadge.labelFor(request.type);
   }
 
   @override
