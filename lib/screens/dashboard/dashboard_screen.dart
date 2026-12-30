@@ -18,6 +18,7 @@ import '../../blocs/settings/settings_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/office_map.dart';
 import '../history/history_screen.dart';
 import '../leave/leave_form_screen.dart';
 import '../notification/notification_panel.dart';
@@ -193,21 +194,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Radius Presensi GPS',
               radiusText,
             ),
-            _infoRow(
-              Icons.my_location_rounded,
-              'Titik Lokasi Kantor',
-              locationText,
-              action: Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: latitude != null && longitude != null
-                      ? () => _openOfficeMaps(latitude, longitude)
-                      : null,
-                  icon: const Icon(Icons.map_rounded, size: 16),
-                  label: const Text('Buka di Maps'),
-                ),
-              ),
-            ),
+            _officeLocationRow(latitude, longitude, locationText),
             _infoRow(
               Icons.verified_user_rounded,
               'Verifikasi Absen',
@@ -258,12 +245,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Widget _infoRow(
-    IconData icon,
-    String title,
-    String subtitle, {
-    Widget? action,
-  }) {
+  Widget _officeLocationRow(
+    double? latitude,
+    double? longitude,
+    String locationText,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.my_location_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Titik Lokasi Kantor',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      locationText,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          OfficeMap(latitude: latitude, longitude: longitude),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: latitude != null && longitude != null
+                  ? () => _openOfficeMaps(latitude, longitude)
+                  : null,
+              icon: const Icon(Icons.map_rounded, size: 16),
+              label: const Text('Buka di Maps'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String title, String subtitle) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -291,10 +335,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                if (action != null) ...[
-                  const SizedBox(height: 8),
-                  action,
-                ],
               ],
             ),
           ),
