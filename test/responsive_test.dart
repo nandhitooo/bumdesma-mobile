@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:absensi_bumdesma/blocs/attendance/attendance_bloc.dart';
@@ -137,6 +138,17 @@ class _FakeAttendanceService implements AttendanceService {
     required DateTime month,
   }) async => [
     DailyAttendance(
+      date: DateTime(2026, 12, 25),
+      statusMasuk: AttendanceStatus.izinCuti,
+    ),
+    DailyAttendance(
+      date: DateTime(2026, 12, 24),
+      jamMasuk: DateTime(2026, 12, 24, 8, 0),
+      jamPulang: DateTime(2026, 12, 24, 16, 5),
+      statusMasuk: AttendanceStatus.tepatWaktu,
+      statusPulang: AttendanceStatus.diterima,
+    ),
+    DailyAttendance(
       date: DateTime(2026, 12, 28),
       jamMasuk: DateTime(2026, 12, 28, 8, 5),
       jamPulang: DateTime(2026, 12, 28, 16, 10),
@@ -151,10 +163,6 @@ class _FakeAttendanceService implements AttendanceService {
       statusMasuk: AttendanceStatus.terlambat,
       statusPulang: AttendanceStatus.diterima,
       terlambatMenit: 20,
-    ),
-    DailyAttendance(
-      date: DateTime(2026, 12, 25),
-      statusMasuk: AttendanceStatus.izinCuti,
     ),
   ];
 
@@ -429,6 +437,7 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
   });
 
   group('Izin dan riwayat', () {
@@ -483,6 +492,62 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('HistoryScreen sorts shuffled attendance across filters', (
+      tester,
+    ) async {
+      await _setSurface(tester, const Size(412, 915));
+      final authBloc = _SeededAuthBloc(const AuthState(user: _testUser));
+      addTearDown(authBloc.close);
+      await tester.pumpWidget(
+        _app(
+          home: const HistoryScreen(),
+          textScale: 1.0,
+          providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dates = [
+        DateTime(2026, 12, 28),
+        DateTime(2026, 12, 26),
+        DateTime(2026, 12, 25),
+        DateTime(2026, 12, 24),
+      ];
+      double topFor(DateTime date) => tester
+          .getTopLeft(
+            find.text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date)),
+          )
+          .dy;
+
+      for (var i = 0; i < dates.length - 1; i++) {
+        expect(topFor(dates[i]), lessThan(topFor(dates[i + 1])));
+      }
+
+      final timelyFilter = find.text('Tepat Waktu (2)');
+      await tester.ensureVisible(timelyFilter);
+      await tester.tap(timelyFilter);
+      await tester.pumpAndSettle();
+      expect(topFor(dates[0]), lessThan(topFor(dates[3])));
+
+      final lateFilter = find.text('Terlambat (1)');
+      await tester.ensureVisible(lateFilter);
+      await tester.tap(lateFilter);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(dates[1])),
+        findsOneWidget,
+      );
+
+      final otherFilter = find.text('Izin / Tidak Masuk');
+      await tester.ensureVisible(otherFilter);
+      await tester.tap(otherFilter);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(dates[2])),
+        findsOneWidget,
+      );
+    });
   });
 
   group('Profil dan notifikasi', () {

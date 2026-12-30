@@ -117,7 +117,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 );
               }
 
-                final allItems = snapshot.data!.reversed.toList();
+                final allItems = List<DailyAttendance>.of(snapshot.data!)
+                  ..sort((a, b) => b.date.compareTo(a.date));
 
                 // Compute monthly stats
                 final totalHadir = allItems
