@@ -523,14 +523,23 @@ class _HistoryRow extends StatelessWidget {
       ),
       child: Icon(icon, color: iconColor, size: 16),
     );
-    final timeWidget = Text(
-      time == null ? '--:--' : DateFormat('HH:mm').format(time!),
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: time == null ? AppColors.textMuted : AppColors.textPrimary,
-      ),
-    );
+    // Baris leave tanpa jam tidak menampilkan "--:--" sama sekali, termasuk
+    // jarak kosongnya. Badge tetap di sisi kanan.
+    final hideTime =
+        time == null &&
+        (leaveType != null || status == AttendanceStatus.izinCuti);
+    final timeWidget = hideTime
+        ? null
+        : Text(
+            time == null ? '--:--' : DateFormat('HH:mm').format(time!),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: time == null
+                  ? AppColors.textMuted
+                  : AppColors.textPrimary,
+            ),
+          );
     final statusWidget = leaveType != null
         ? LeaveTypeBadge(type: leaveType!, compact: true)
         : status != null
@@ -583,7 +592,7 @@ class _HistoryRow extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [timeWidget, statusWidget],
+                        children: [?timeWidget, statusWidget],
                       ),
                     ],
                   ),
@@ -604,8 +613,10 @@ class _HistoryRow extends StatelessWidget {
                   ),
                 ),
               ),
-              timeWidget,
-              const SizedBox(width: 8),
+              if (timeWidget != null) ...[
+                timeWidget,
+                const SizedBox(width: 8),
+              ],
               statusWidget,
             ],
           );
