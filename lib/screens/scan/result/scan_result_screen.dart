@@ -427,13 +427,11 @@ class ScanResultScreen extends StatelessWidget {
     Color? valueColor,
   }) {
     final labelWidget = Text(label, style: AppTextStyles.caption);
-    final valueWidget = Text(
-      value,
-      style: AppTextStyles.body.copyWith(
-        fontWeight: FontWeight.w600,
-        color: valueColor ?? AppColors.textPrimary,
-      ),
+    final valueStyle = AppTextStyles.body.copyWith(
+      fontWeight: FontWeight.w600,
+      color: valueColor ?? AppColors.textPrimary,
     );
+    final valueWidget = Text(value, style: valueStyle);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -455,15 +453,19 @@ class ScanResultScreen extends StatelessWidget {
               ],
             );
           }
+          // Label selebar teksnya, nilai mengisi sisa ruang (lebih lebar dari
+          // label) dan rata kanan, termasuk saat teks nilai lebih dari satu
+          // baris. Sejajar dengan nilai "Absen Masuk" dan badge status.
           return Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Flexible(child: labelWidget),
+              labelWidget,
               const SizedBox(width: AppSpacing.md),
-              Flexible(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: valueWidget,
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.right,
+                  style: valueStyle,
                 ),
               ),
             ],
