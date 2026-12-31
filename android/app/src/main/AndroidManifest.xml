@@ -11,11 +11,13 @@
     <uses-feature android:name="android.hardware.camera" android:required="true"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
 
+    <!-- Release: HANYA HTTPS (usesCleartextTraffic tidak diaktifkan di sini).
+         HTTP polos untuk backend lokal hanya diizinkan lewat
+         android/app/src/debug/AndroidManifest.xml. -->
     <application
         android:label="E-Absensi"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"

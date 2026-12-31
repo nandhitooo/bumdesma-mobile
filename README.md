@@ -123,12 +123,19 @@ backend dan kantor Anda. Nama variabel yang dipakai:
 ```dotenv
 MAPS_API_ANDROID=your-android-maps-api-key
 MAPS_API_IOS=your-ios-maps-api-key
-API_BASE_URL=http://localhost:5000
+API_BASE_URL=https://api.absensi-bumdesma.example.com
 OFFICE_LATITUDE=-7.000000
 OFFICE_LONGITUDE=110.000000
 OFFICE_RADIUS_METERS=50
 PUSH_NOTIFICATIONS_ENABLED=false
 ```
+
+> **`.env` ikut terbundel di APK** (terdaftar sebagai asset di `pubspec.yaml`).
+> Jangan taruh secret server di `.env` (JWT secret, password DB, service account,
+> dsb). Untuk production, `API_BASE_URL` wajib `https://`; build release tidak
+> mengizinkan HTTP polos — cleartext hanya aktif di build debug. API key Google
+> Maps juga publik di APK, jadi batasi di Google Cloud Console by package name
+> (`com.bumdesma.absensi_bumdesma`) + SHA-1 fingerprint dan hanya untuk Maps SDK.
 
 | Variabel | Fungsi |
 | --- | --- |
@@ -184,13 +191,45 @@ Catatan:
 
 ## Build APK
 
+### Debug
+
 ```bash
 flutter build apk --debug
 ```
 
-Hasil build ada di `build/app/outputs/flutter-apk/app-debug.apk`. Build release
-memerlukan keystore dan konfigurasi signing sendiri; file `android/key.properties`,
-`*.jks`, dan `*.keystore` tidak di-commit.
+Hasil build ada di `build/app/outputs/flutter-apk/app-debug.apk`. Build debug
+mengizinkan HTTP polos (lewat `android/app/src/debug/AndroidManifest.xml`) untuk
+backend lokal.
+
+### Release (production)
+
+1. Pastikan `.env` berisi `API_BASE_URL=https://...` (tanpa akhiran `/api`) dan
+   tidak berisi secret server. Isi `.env` ikut terbundel di APK.
+2. Batasi API key Google Maps di Google Cloud Console (package name
+   `com.bumdesma.absensi_bumdesma` + SHA-1 keystore).
+3. Buat keystore release SEKALI, lalu simpan file `.jks` dan password-nya di
+   tempat aman:
+
+   ```bash
+   keytool -genkey -v -keystore android/app/upload-keystore.jks \
+     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+4. Salin `android/key.properties.example` menjadi `android/key.properties` dan
+   isi `storePassword`, `keyPassword`, `keyAlias`, `storeFile`.
+   `android/key.properties`, `*.jks`, dan `*.keystore` tidak di-commit.
+5. Build:
+
+   ```bash
+   flutter build apk --release
+   ```
+
+   Hasil: `build/app/outputs/flutter-apk/app-release.apk`.
+
+Catatan: bila `android/key.properties` belum ada, `flutter build apk --release`
+tetap jalan memakai debug signing (hanya untuk uji coba) dan Gradle mencetak
+peringatan. APK itu tidak boleh diunggah ke Play Store. Build release tidak
+mengizinkan HTTP polos, jadi backend harus HTTPS.
 
 ## Pemeriksaan kode
 

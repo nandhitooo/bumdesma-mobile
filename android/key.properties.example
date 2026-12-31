@@ -1,0 +1,15 @@
+# Salin menjadi android/key.properties lalu isi dengan data keystore release.
+# File key.properties, *.jks, dan *.keystore TIDAK di-commit (.gitignore).
+#
+# Buat keystore sekali (simpan file .jks dan password-nya di tempat aman,
+# karena kehilangan keystore = tidak bisa memperbarui app di Play Store):
+#
+#   keytool -genkey -v -keystore android/app/upload-keystore.jks ^
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+#
+# Lalu isi:
+storePassword=ubah_password_keystore
+keyPassword=ubah_password_key
+keyAlias=upload
+# Relatif terhadap android/app (taruh file .jks di android/app/) atau path absolut.
+storeFile=upload-keystore.jks

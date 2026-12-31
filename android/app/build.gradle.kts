@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -13,6 +16,17 @@ plugins {
 // belum diisi (mis. build CI tanpa kredensial Firebase).
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+// Signing release dibaca dari android/key.properties (tidak di-commit; lihat
+// android/key.properties.example). Kalau file itu belum ada, release build
+// tetap jalan memakai debug signing untuk uji coba, TAPI APK hasilnya tidak
+// boleh diunggah ke Play Store.
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
 
 android {
@@ -37,7 +51,35 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
-    // ... sisanya tetap sama
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                // storeFile relatif terhadap android/app (mis. upload-keystore.jks)
+                // atau path absolut.
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig =
+                if (hasReleaseKeystore) {
+                    signingConfigs.getByName("release")
+                } else {
+                    println(
+                        "PERINGATAN: android/key.properties tidak ditemukan. " +
+                            "Build release memakai debug signing dan tidak siap dirilis. " +
+                            "Lihat android/key.properties.example.",
+                    )
+                    signingConfigs.getByName("debug")
+                }
+        }
+    }
 }
 
 kotlin {
