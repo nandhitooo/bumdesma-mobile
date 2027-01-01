@@ -151,30 +151,63 @@ class MockAttendanceService implements AttendanceService {
       );
     }
 
-    final batasMasuk = DateTime(
+    // Aturan yang sama dengan backend, dibandingkan per menit (detik
+    // diabaikan): masuk <= T tepat waktu; T < masuk <= T+N tetap tepat waktu
+    // dengan terlambatMenit > 0 sebagai penanda dalam toleransi; masuk > T+N
+    // terlambat. Penanda disimpan di record sebagai snapshot.
+    final mulai = DateTime(
       now.year,
       now.month,
       now.day,
       schedule.jamMasuk.hour,
       schedule.jamMasuk.minute,
-    ).add(Duration(minutes: schedule.toleransiMenit));
+    );
+    final masukMenit = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+    );
+    final batasToleransi = mulai.add(
+      Duration(minutes: schedule.toleransiMenit),
+    );
 
-    final terlambat = now.isAfter(batasMasuk);
-    final status =
-        terlambat ? AttendanceStatus.terlambat : AttendanceStatus.tepatWaktu;
-    final terlambatMenit = terlambat ? now.difference(batasMasuk).inMinutes : 0;
+    final AttendanceStatus status;
+    final int? terlambatMenit;
+    final String message;
+    if (!masukMenit.isAfter(mulai)) {
+      status = AttendanceStatus.tepatWaktu;
+      terlambatMenit = null;
+      message = 'Absen masuk berhasil. Anda datang tepat waktu.';
+    } else {
+      final menitSejakMulai = masukMenit.difference(mulai).inMinutes;
+      if (!masukMenit.isAfter(batasToleransi)) {
+        status = AttendanceStatus.tepatWaktu;
+        terlambatMenit = menitSejakMulai;
+        message =
+            'Absen masuk berhasil. Anda tercatat Tepat Waktu (dalam toleransi).';
+      } else {
+        status = AttendanceStatus.terlambat;
+        terlambatMenit = menitSejakMulai;
+        message =
+            'Absen masuk berhasil. Anda tercatat terlambat $terlambatMenit menit.';
+      }
+    }
 
-    _todayByNip[nip] = record.copyWith(jamMasuk: now, statusMasuk: status);
+    _todayByNip[nip] = record.copyWith(
+      jamMasuk: now,
+      statusMasuk: status,
+      terlambatMenit: terlambatMenit,
+    );
 
     return ScanResult(
       success: true,
       requestedType: ScanType.masuk,
       status: status,
       timestamp: now,
-      terlambatMenit: terlambat ? terlambatMenit : null,
-      message: terlambat
-          ? 'Absen masuk berhasil. Anda tercatat terlambat $terlambatMenit menit.'
-          : 'Absen masuk berhasil. Anda datang tepat waktu.',
+      terlambatMenit: terlambatMenit,
+      message: message,
     );
   }
 
@@ -309,12 +342,19 @@ class MockAttendanceService implements AttendanceService {
       if (date.weekday == DateTime.saturday) continue;
 
       final lateDay = d % 7 == 0;
+      // Contoh absen masuk dalam toleransi (08:10, toleransi 15 menit):
+      // status tetap tepatWaktu, terlambatMenit > 0 jadi penanda.
+      final toleratedDay = d % 7 == 3;
       final masuk = DateTime(
         date.year,
         date.month,
         date.day,
         8,
-        lateDay ? 22 : 0,
+        lateDay
+            ? 22
+            : toleratedDay
+            ? 10
+            : 0,
       );
       final pulang = DateTime(date.year, date.month, date.day, 16, 5);
 
@@ -325,7 +365,11 @@ class MockAttendanceService implements AttendanceService {
         statusMasuk:
             lateDay ? AttendanceStatus.terlambat : AttendanceStatus.tepatWaktu,
         statusPulang: AttendanceStatus.diterima,
-        terlambatMenit: lateDay ? 22 : null,
+        terlambatMenit: lateDay
+            ? 22
+            : toleratedDay
+            ? 10
+            : null,
       ));
     }
     return list;

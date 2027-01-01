@@ -8,7 +8,16 @@ class StatusBadge extends StatelessWidget {
   final AttendanceStatus status;
   final bool compact;
 
-  const StatusBadge({super.key, required this.status, this.compact = false});
+  /// Tepat waktu tetapi masih dalam toleransi keterlambatan -> label
+  /// "Tepat Waktu (Dalam Toleransi)". Status tetap tepatWaktu.
+  final bool dalamToleransi;
+
+  const StatusBadge({
+    super.key,
+    required this.status,
+    this.compact = false,
+    this.dalamToleransi = false,
+  });
 
   ({Color color, Color surface, Color border, String label, IconData icon})
   get _spec {
@@ -18,7 +27,9 @@ class StatusBadge extends StatelessWidget {
           color: AppColors.success,
           surface: AppColors.successSurface,
           border: AppColors.successBorder,
-          label: 'Tepat Waktu',
+          label: dalamToleransi
+              ? 'Tepat Waktu (Dalam Toleransi)'
+              : 'Tepat Waktu',
           icon: Icons.check_circle_rounded,
         );
       case AttendanceStatus.terlambat:

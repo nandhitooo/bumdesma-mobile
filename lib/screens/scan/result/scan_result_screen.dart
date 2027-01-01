@@ -42,6 +42,15 @@ class ScanResultScreen extends StatelessWidget {
     }
     switch (result.status) {
       case AttendanceStatus.tepatWaktu:
+        return _ResultVisual(
+          color: AppColors.success,
+          surface: AppColors.successSurface,
+          icon: Icons.check_rounded,
+          heading: 'Presensi Berhasil Diterima',
+          subtitle: result.dalamToleransi
+              ? 'Kehadiran Anda tercatat Tepat Waktu (Dalam Toleransi)'
+              : 'Kehadiran Anda telah tercatat tepat waktu',
+        );
       case AttendanceStatus.diterima:
         return const _ResultVisual(
           color: AppColors.success,
@@ -310,6 +319,7 @@ class ScanResultScreen extends StatelessWidget {
           _row('Hari / Tanggal', '$hari, $tanggal'),
           _divider(),
           if (isMasuk &&
+              result.status == AttendanceStatus.terlambat &&
               result.terlambatMenit != null &&
               result.terlambatMenit! > 0) ...[
             _row(
@@ -343,6 +353,7 @@ class ScanResultScreen extends StatelessWidget {
                 final badge = StatusBadge(
                   status: result.status,
                   compact: true,
+                  dalamToleransi: result.dalamToleransi,
                 );
                 final stacked =
                     hasLargeText(context) || constraints.maxWidth < 210;

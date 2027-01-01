@@ -40,6 +40,14 @@ class DailyAttendance {
   bool get sudahAbsenPulang => jamPulang != null;
   bool get lengkapHariIni => sudahAbsenMasuk && sudahAbsenPulang;
 
+  /// Absen masuk masih dalam toleransi keterlambatan: status tetap
+  /// tepatWaktu, terlambatMenit > 0 adalah penanda dari backend (bukan nilai
+  /// status baru). Penanda disimpan saat absen/koreksi sehingga riwayat lama
+  /// tidak berubah saat jadwal kerja diganti.
+  bool get dalamToleransi =>
+      statusMasuk == AttendanceStatus.tepatWaktu &&
+      (terlambatMenit ?? 0) > 0;
+
   DailyAttendance copyWith({
     DateTime? jamMasuk,
     DateTime? jamPulang,
@@ -81,4 +89,9 @@ class ScanResult {
     this.lemburMenit,
     this.terlambatMenit,
   });
+
+  /// Sama seperti [DailyAttendance.dalamToleransi]: status tepatWaktu dengan
+  /// terlambatMenit > 0 berarti absen masuk masih dalam toleransi.
+  bool get dalamToleransi =>
+      status == AttendanceStatus.tepatWaktu && (terlambatMenit ?? 0) > 0;
 }

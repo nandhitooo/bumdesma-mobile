@@ -97,10 +97,16 @@ class AttendanceSummaryCard extends StatelessWidget {
             isActive: hasMasuk,
             icon: Icons.login_rounded,
             statusWidget: record?.statusMasuk != null
-                ? StatusBadge(status: record!.statusMasuk!, compact: true)
+                ? StatusBadge(
+                    status: record!.statusMasuk!,
+                    compact: true,
+                    dalamToleransi: record!.dalamToleransi,
+                  )
                 : _notCheckedIn(),
             detailText: record?.statusMasuk == AttendanceStatus.terlambat
                 ? 'Terlambat ${record?.terlambatMenit ?? ''}m'
+                : (record?.dalamToleransi ?? false)
+                ? 'Tepat Waktu (Dalam Toleransi)'
                 : (hasMasuk ? 'Tepat Waktu' : jadwalMasukText),
           );
           final pulangCard = _AttendanceItemCard(

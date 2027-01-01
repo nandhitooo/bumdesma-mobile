@@ -468,6 +468,7 @@ class _DayCard extends StatelessWidget {
             title: 'Absen Masuk',
             time: record.jamMasuk,
             status: record.statusMasuk,
+            dalamToleransi: record.dalamToleransi,
             leaveType: leaveType,
             extraText:
                 record.statusMasuk == AttendanceStatus.terlambat &&
@@ -499,6 +500,7 @@ class _HistoryRow extends StatelessWidget {
   final String title;
   final DateTime? time;
   final AttendanceStatus? status;
+  final bool dalamToleransi;
   final LeaveType? leaveType;
   final String? extraText;
 
@@ -508,6 +510,7 @@ class _HistoryRow extends StatelessWidget {
     required this.title,
     required this.time,
     required this.status,
+    this.dalamToleransi = false,
     this.leaveType,
     this.extraText,
   });
@@ -543,7 +546,11 @@ class _HistoryRow extends StatelessWidget {
     final statusWidget = leaveType != null
         ? LeaveTypeBadge(type: leaveType!, compact: true)
         : status != null
-        ? StatusBadge(status: status!, compact: true)
+        ? StatusBadge(
+            status: status!,
+            compact: true,
+            dalamToleransi: dalamToleransi,
+          )
         : Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
